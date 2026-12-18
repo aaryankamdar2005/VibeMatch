@@ -1,0 +1,55 @@
+const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const morgan = require('morgan');
+const rateLimit = require('express-rate-limit');
+const { env } = require('./config/env');
+const notFound = require('./middleware/notFound');
+const errorHandler = require('./middleware/errorHandler');
+
+const app = express();
+
+// Trust the first proxy hop (needed for accurate client IP rate limiting behind Render/Vercel)
+app.set('trust proxy', 1);
+
+// Security headers and CORS restricted to the configured frontend origin
+app.use(helmet());
+app.use(
+  cors({
+    origin: env.CLIENT_ORIGIN,
+    credentials: true,
+  })
+);
+
+// Parse JSON payloads with a modest size limit to protect against oversized bodies
+app.use(express.json({ limit: '100kb' }));
+
+if (!env.isTest) {
+  app.use(morgan(env.isProd ? 'combined' : 'dev'));
+}
+
+// Baseline rate limiter across all /api routes; auth and geocode get stricter limits in later phases
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { message: 'Too many requests, please try again shortly.' } },
+});
+
+app.use('/api', apiLimiter);
+
+// Health check endpoint for uptime monitoring and Phase 1 smoke verification
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    uptime: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// 404 and central error handling must be registered after all routes
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;

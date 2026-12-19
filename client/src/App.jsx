@@ -4,6 +4,8 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AppLayout from './components/layout/AppLayout';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Dashboard from './pages/Dashboard';
+import Friends from './pages/Friends';
 import Profile from './pages/Profile';
 import NotFound from './pages/NotFound';
 
@@ -29,7 +31,7 @@ export default function App() {
             path="/"
             element={
               <ProtectedRoute>
-                <Placeholder title="Dashboard" />
+                <Dashboard />
               </ProtectedRoute>
             }
           />
@@ -37,7 +39,7 @@ export default function App() {
             path="/friends"
             element={
               <ProtectedRoute>
-                <Placeholder title="Friends" />
+                <Friends />
               </ProtectedRoute>
             }
           />

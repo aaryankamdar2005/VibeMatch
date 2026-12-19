@@ -59,7 +59,7 @@
      - `NOMINATIM_USER_AGENT` (descriptive app identifier)
      - `OVERPASS_URL` (`https://overpass-api.de/api/interpreter`)
      - `OSRM_BASE_URL` (`https://router.project-osrm.org`)
-     - `SEED_CITY` (`Bengaluru` or `London`)
+     - `SEED_CITY` (`bengaluru`, `mumbai`, `delhi`, `hyderabad`, `pune`, `chennai`, `london`, `newyork`, `sanfrancisco`, or `tokyo`)
    - Copy `client/.env.example` to `client/.env`:
      - `VITE_API_BASE_URL=http://localhost:5000/api`
 

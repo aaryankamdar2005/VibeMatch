@@ -73,6 +73,278 @@ const CITY_PRESETS = {
       budget: 'high',
     },
   ],
+  mumbai: [
+    {
+      name: 'Aarav Demo',
+      email: 'demo1@example.com',
+      addressText: 'Bandra West, Mumbai',
+      coordinates: [72.8305, 19.0596],
+      interests: ['coffee', 'dessert', 'art'],
+      budget: 'medium',
+    },
+    {
+      name: 'Diya Demo',
+      email: 'demo2@example.com',
+      addressText: 'Lower Parel, Mumbai',
+      coordinates: [72.8286, 18.9977],
+      interests: ['coffee', 'food', 'nightlife'],
+      budget: 'high',
+    },
+    {
+      name: 'Rohan Demo',
+      email: 'demo3@example.com',
+      addressText: 'Dadar Shivaji Park, Mumbai',
+      coordinates: [72.8397, 19.027],
+      interests: ['street_food', 'nature', 'coffee'],
+      budget: 'low',
+    },
+    {
+      name: 'Neha Demo',
+      email: 'demo4@example.com',
+      addressText: 'Powai Hiranandani, Mumbai',
+      coordinates: [72.9095, 19.1197],
+      interests: ['food', 'board_games', 'movies'],
+      budget: 'medium',
+    },
+  ],
+  delhi: [
+    {
+      name: 'Ananya Demo',
+      email: 'demo1@example.com',
+      addressText: 'Connaught Place, New Delhi',
+      coordinates: [77.2197, 28.6315],
+      interests: ['coffee', 'books', 'art'],
+      budget: 'medium',
+    },
+    {
+      name: 'Vikram Demo',
+      email: 'demo2@example.com',
+      addressText: 'Hauz Khas Village, New Delhi',
+      coordinates: [77.1945, 28.5535],
+      interests: ['coffee', 'nightlife', 'food'],
+      budget: 'high',
+    },
+    {
+      name: 'Sana Demo',
+      email: 'demo3@example.com',
+      addressText: 'Khan Market, New Delhi',
+      coordinates: [77.2266, 28.6001],
+      interests: ['dessert', 'food', 'coffee'],
+      budget: 'medium',
+    },
+    {
+      name: 'Arjun Demo',
+      email: 'demo4@example.com',
+      addressText: 'Karol Bagh, New Delhi',
+      coordinates: [77.1907, 28.6519],
+      interests: ['street_food', 'nature', 'sports'],
+      budget: 'low',
+    },
+  ],
+  hyderabad: [
+    {
+      name: 'Karthik Demo',
+      email: 'demo1@example.com',
+      addressText: 'Jubilee Hills, Hyderabad',
+      coordinates: [78.4071, 17.4326],
+      interests: ['coffee', 'food', 'art'],
+      budget: 'medium',
+    },
+    {
+      name: 'Priya Demo',
+      email: 'demo2@example.com',
+      addressText: 'Banjara Hills, Hyderabad',
+      coordinates: [78.4483, 17.4156],
+      interests: ['coffee', 'dessert', 'movies'],
+      budget: 'medium',
+    },
+    {
+      name: 'Nikhil Demo',
+      email: 'demo3@example.com',
+      addressText: 'Madhapur HITEC City, Hyderabad',
+      coordinates: [78.3827, 17.4486],
+      interests: ['board_games', 'arcade', 'coffee'],
+      budget: 'low',
+    },
+    {
+      name: 'Zoya Demo',
+      email: 'demo4@example.com',
+      addressText: 'Secunderabad Parade Ground, Hyderabad',
+      coordinates: [78.4983, 17.4435],
+      interests: ['street_food', 'nature', 'food'],
+      budget: 'low',
+    },
+  ],
+  pune: [
+    {
+      name: 'Tanvi Demo',
+      email: 'demo1@example.com',
+      addressText: 'Koregaon Park, Pune',
+      coordinates: [73.8937, 18.5362],
+      interests: ['coffee', 'nature', 'dessert'],
+      budget: 'medium',
+    },
+    {
+      name: 'Siddharth Demo',
+      email: 'demo2@example.com',
+      addressText: 'Shivajinagar FC Road, Pune',
+      coordinates: [73.8415, 18.5236],
+      interests: ['coffee', 'books', 'street_food'],
+      budget: 'low',
+    },
+    {
+      name: 'Isha Demo',
+      email: 'demo3@example.com',
+      addressText: 'Kothrud, Pune',
+      coordinates: [73.8077, 18.5074],
+      interests: ['food', 'movies', 'sports'],
+      budget: 'medium',
+    },
+    {
+      name: 'Dev Demo',
+      email: 'demo4@example.com',
+      addressText: 'Viman Nagar, Pune',
+      coordinates: [73.9143, 18.5679],
+      interests: ['nightlife', 'food', 'board_games'],
+      budget: 'high',
+    },
+  ],
+  chennai: [
+    {
+      name: 'Kavya Demo',
+      email: 'demo1@example.com',
+      addressText: 'Adyar, Chennai',
+      coordinates: [80.2565, 13.0012],
+      interests: ['coffee', 'books', 'nature'],
+      budget: 'medium',
+    },
+    {
+      name: 'Pranav Demo',
+      email: 'demo2@example.com',
+      addressText: 'T. Nagar, Chennai',
+      coordinates: [80.2337, 13.0418],
+      interests: ['food', 'street_food', 'movies'],
+      budget: 'low',
+    },
+    {
+      name: 'Shruti Demo',
+      email: 'demo3@example.com',
+      addressText: 'Mylapore, Chennai',
+      coordinates: [80.2676, 13.0339],
+      interests: ['art', 'coffee', 'dessert'],
+      budget: 'medium',
+    },
+    {
+      name: 'Varun Demo',
+      email: 'demo4@example.com',
+      addressText: 'Anna Nagar, Chennai',
+      coordinates: [80.2088, 13.085],
+      interests: ['sports', 'food', 'arcade'],
+      budget: 'medium',
+    },
+  ],
+  newyork: [
+    {
+      name: 'Maya Demo',
+      email: 'demo1@example.com',
+      addressText: 'SoHo, Manhattan, New York',
+      coordinates: [-74.0005, 40.7233],
+      interests: ['coffee', 'art', 'dessert'],
+      budget: 'high',
+    },
+    {
+      name: 'Liam Demo',
+      email: 'demo2@example.com',
+      addressText: 'Williamsburg, Brooklyn, New York',
+      coordinates: [-73.9571, 40.7128],
+      interests: ['coffee', 'nightlife', 'food'],
+      budget: 'medium',
+    },
+    {
+      name: 'Noah Demo',
+      email: 'demo3@example.com',
+      addressText: 'Upper West Side, New York',
+      coordinates: [-73.9754, 40.7831],
+      interests: ['books', 'nature', 'movies'],
+      budget: 'medium',
+    },
+    {
+      name: 'Elena Demo',
+      email: 'demo4@example.com',
+      addressText: 'Astoria, Queens, New York',
+      coordinates: [-73.9249, 40.7644],
+      interests: ['street_food', 'food', 'board_games'],
+      budget: 'low',
+    },
+  ],
+  sanfrancisco: [
+    {
+      name: 'Chloe Demo',
+      email: 'demo1@example.com',
+      addressText: 'Mission District, San Francisco',
+      coordinates: [-122.4194, 37.7599],
+      interests: ['coffee', 'street_food', 'art'],
+      budget: 'medium',
+    },
+    {
+      name: 'Ethan Demo',
+      email: 'demo2@example.com',
+      addressText: 'Hayes Valley, San Francisco',
+      coordinates: [-122.4242, 37.7765],
+      interests: ['coffee', 'food', 'books'],
+      budget: 'high',
+    },
+    {
+      name: 'Grace Demo',
+      email: 'demo3@example.com',
+      addressText: 'Marina District, San Francisco',
+      coordinates: [-122.4368, 37.8015],
+      interests: ['nature', 'dessert', 'sports'],
+      budget: 'medium',
+    },
+    {
+      name: 'Lucas Demo',
+      email: 'demo4@example.com',
+      addressText: 'Inner Sunset, San Francisco',
+      coordinates: [-122.4648, 37.7634],
+      interests: ['board_games', 'nature', 'food'],
+      budget: 'low',
+    },
+  ],
+  tokyo: [
+    {
+      name: 'Yuki Demo',
+      email: 'demo1@example.com',
+      addressText: 'Shibuya, Tokyo',
+      coordinates: [139.7016, 35.658],
+      interests: ['coffee', 'arcade', 'movies'],
+      budget: 'medium',
+    },
+    {
+      name: 'Kenji Demo',
+      email: 'demo2@example.com',
+      addressText: 'Shinjuku, Tokyo',
+      coordinates: [139.7003, 35.6938],
+      interests: ['food', 'nightlife', 'coffee'],
+      budget: 'medium',
+    },
+    {
+      name: 'Hana Demo',
+      email: 'demo3@example.com',
+      addressText: 'Ueno Park, Tokyo',
+      coordinates: [139.7745, 35.7141],
+      interests: ['nature', 'art', 'books'],
+      budget: 'low',
+    },
+    {
+      name: 'Ren Demo',
+      email: 'demo4@example.com',
+      addressText: 'Ginza, Tokyo',
+      coordinates: [139.7671, 35.6717],
+      interests: ['dessert', 'food', 'coffee'],
+      budget: 'high',
+    },
+  ],
 };
 
 async function runSeed() {
@@ -84,8 +356,14 @@ async function runSeed() {
   validateServerEnv();
   await connectDB(env.MONGO_URI);
 
-  const cityKey = (env.SEED_CITY || 'bengaluru').toLowerCase();
-  const preset = CITY_PRESETS[cityKey] || CITY_PRESETS.bengaluru;
+  const rawCity = (env.SEED_CITY || 'bengaluru').toLowerCase().replace(/[\s_-]+/g, '');
+  const cityKey = CITY_PRESETS[rawCity] ? rawCity : 'bengaluru';
+  if (rawCity && !CITY_PRESETS[rawCity]) {
+    console.warn(
+      `Unknown SEED_CITY="${env.SEED_CITY}", defaulting to "bengaluru". Supported: ${Object.keys(CITY_PRESETS).join(', ')}`
+    );
+  }
+  const preset = CITY_PRESETS[cityKey];
   const demoEmails = preset.map((u) => u.email);
 
   // Clean up prior demo users & sample events so the seed script is safe to re-run

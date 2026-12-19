@@ -6,12 +6,14 @@ import {
   deleteEvent,
   getEvent,
   removeParticipant,
+  searchEventVenues,
 } from '../api/events';
 import { listFriends } from '../api/friends';
 import { useAuth } from '../context/AuthContext';
 import AppLayout from '../components/layout/AppLayout';
 import ParticipantList from '../components/ParticipantList';
 import MapView from '../components/MapView';
+import VenueCard from '../components/VenueCard';
 import ErrorBanner from '../components/ErrorBanner';
 import Loader from '../components/Loader';
 
@@ -24,6 +26,9 @@ export default function EventPage() {
   const [friends, setFriends] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [selectedVenueRef, setSelectedVenueRef] = useState(null);
+  const [showResults, setShowResults] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -97,6 +102,24 @@ export default function EventPage() {
     }
   }
 
+  async function handleFindPlace() {
+    setError(null);
+    setSearching(true);
+    setSelectedVenueRef(null);
+    try {
+      const data = await searchEventVenues(event._id);
+      setEvent(data.event);
+      setShowResults(true);
+      if (data.results?.winnerRef) {
+        setSelectedVenueRef(data.results.winnerRef);
+      }
+    } catch (err) {
+      setError(err);
+    } finally {
+      setSearching(false);
+    }
+  }
+
   async function handleDelete() {
     if (!window.confirm('Delete this event?')) return;
     setBusy(true);
@@ -148,9 +171,10 @@ export default function EventPage() {
                 type="button"
                 className="btn btn-primary"
                 style={{ width: '100%' }}
-                disabled={!canSearch || busy}
+                disabled={!canSearch || busy || searching}
+                onClick={handleFindPlace}
               >
-                Find place to meet
+                {searching ? 'Searching venues & travel times...' : 'Find place to meet'}
               </button>
               {!canSearch && (
                 <p className="help-text" style={{ marginBottom: 0 }}>
@@ -182,7 +206,65 @@ export default function EventPage() {
         </section>
 
         <section className="event-map-pane" aria-label="Event map">
-          <MapView participants={event.participants} results={event.results} />
+          <MapView
+            participants={event.participants}
+            results={event.results}
+            selectedVenueRef={selectedVenueRef}
+            onSelectVenue={setSelectedVenueRef}
+          />
+
+          {event.results?.computedAt && showResults && (
+            <aside className="results-drawer" aria-label="Meetup search results">
+              <div className="results-drawer-header">
+                <div>
+                  <strong>Ranked Venues ({event.results.candidates?.length || 0})</strong>
+                  <div className="help-text">
+                    {event.results.routingSource === 'estimated'
+                      ? 'Estimated travel times (OSRM unavailable)'
+                      : 'Driving times via OSRM'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-secondary"
+                  onClick={() => setShowResults(false)}
+                >
+                  Hide
+                </button>
+              </div>
+
+              <div className="results-drawer-body">
+                {!event.results.candidates || event.results.candidates.length === 0 ? (
+                  <p className="help-text" style={{ margin: 0 }}>
+                    No venues found nearby matching those interests. Try adding different interests and search again.
+                  </p>
+                ) : (
+                  event.results.candidates.map((venue, idx) => (
+                    <VenueCard
+                      key={venue.ref}
+                      venue={venue}
+                      rank={idx + 1}
+                      isWinner={venue.ref === event.results.winnerRef}
+                      isSelected={venue.ref === selectedVenueRef}
+                      participants={locatedConfirmed}
+                      onFocus={setSelectedVenueRef}
+                    />
+                  ))
+                )}
+              </div>
+            </aside>
+          )}
+
+          {event.results?.computedAt && !showResults && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ position: 'absolute', top: 16, right: 16, zIndex: 500 }}
+              onClick={() => setShowResults(true)}
+            >
+              Show results ({event.results.candidates?.length || 0})
+            </button>
+          )}
         </section>
       </div>
     </AppLayout>

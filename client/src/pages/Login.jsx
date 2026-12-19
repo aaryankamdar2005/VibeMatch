@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import ErrorBanner from '../components/ErrorBanner';
 
 export default function Login() {
-  const { user, login } = useAuth();
+  const { user, login, sessionNotice, clearSessionNotice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from?.pathname || '/';
@@ -18,9 +18,12 @@ export default function Login() {
     return <Navigate to={redirectTo} replace />;
   }
 
+  const displayedError = error || sessionNotice || null;
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError(null);
+    clearSessionNotice();
 
     if (!email.trim() || !password) {
       setError('Please enter both your email and password.');
@@ -46,7 +49,13 @@ export default function Login() {
           Plan fair meetups matched to everyone&apos;s interests.
         </p>
 
-        <ErrorBanner error={error} onDismiss={() => setError(null)} />
+        <ErrorBanner
+          error={displayedError}
+          onDismiss={() => {
+            setError(null);
+            clearSessionNotice();
+          }}
+        />
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-field">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createEvent, listEvents } from '../api/events';
 import { useAuth } from '../context/AuthContext';
@@ -13,39 +13,39 @@ export default function Dashboard() {
 
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [actionError, setActionError] = useState(null);
 
   const [showModal, setShowModal] = useState(false);
   const [title, setTitle] = useState('');
   const [scheduledFor, setScheduledFor] = useState('');
   const [creating, setCreating] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    listEvents()
-      .then((data) => {
-        if (!cancelled) setEvents(data.events || []);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
+  const loadEvents = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const data = await listEvents();
+      setEvents(data.events || []);
+    } catch (err) {
+      setLoadError(err);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadEvents();
+  }, [loadEvents]);
 
   const missingProfileSetup =
     !user?.home?.location?.coordinates?.length || !(user?.interests?.length > 0);
 
   async function handleCreate(e) {
     e.preventDefault();
-    setError(null);
+    setActionError(null);
     if (!title.trim()) {
-      setError('Please enter an event title.');
+      setActionError('Please enter an event title.');
       return;
     }
 
@@ -61,7 +61,7 @@ export default function Dashboard() {
       setScheduledFor('');
       navigate(`/events/${data.event._id}`);
     } catch (err) {
-      setError(err);
+      setActionError(err);
     } finally {
       setCreating(false);
     }
@@ -83,10 +83,20 @@ export default function Dashboard() {
         </div>
       )}
 
-      <ErrorBanner error={error} onDismiss={() => setError(null)} />
+      <ErrorBanner error={actionError} onDismiss={() => setActionError(null)} />
 
       {loading ? (
         <Loader label="Loading your events..." />
+      ) : loadError ? (
+        <div className="card" role="alert">
+          <h2 style={{ marginTop: 0, fontSize: '1.1rem' }}>Could not load your events</h2>
+          <p className="help-text" style={{ marginTop: 4 }}>
+            {loadError.message}
+          </p>
+          <button type="button" className="btn btn-primary" onClick={loadEvents}>
+            Retry
+          </button>
+        </div>
       ) : events.length === 0 ? (
         <div className="card">
           <p className="help-text" style={{ marginTop: 0 }}>

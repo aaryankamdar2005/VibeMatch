@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { fetchCurrentUser, loginUser, registerUser } from '../api/auth';
 import { setUnauthorizedHandler, TOKEN_KEY } from '../api/http';
 
@@ -8,20 +8,33 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)));
+  const [sessionNotice, setSessionNotice] = useState('');
+  const skipNextFetchRef = useRef(false);
 
-  const logout = useCallback(() => {
+  const logout = useCallback((notice = '') => {
     localStorage.removeItem(TOKEN_KEY);
     setToken(null);
     setUser(null);
+    setSessionNotice(typeof notice === 'string' ? notice : '');
+  }, []);
+
+  const clearSessionNotice = useCallback(() => {
+    setSessionNotice('');
   }, []);
 
   useEffect(() => {
-    setUnauthorizedHandler(logout);
+    setUnauthorizedHandler((msg) => logout(msg));
     return () => setUnauthorizedHandler(null);
   }, [logout]);
 
   useEffect(() => {
     if (!token) {
+      setLoading(false);
+      return;
+    }
+
+    if (skipNextFetchRef.current) {
+      skipNextFetchRef.current = false;
       setLoading(false);
       return;
     }
@@ -35,9 +48,9 @@ export function AuthProvider({ children }) {
           setUser(data.user);
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (!cancelled) {
-          logout();
+          logout(err?.status === 401 ? 'Your session expired. Log in again.' : '');
         }
       })
       .finally(() => {
@@ -53,7 +66,9 @@ export function AuthProvider({ children }) {
 
   const login = async (credentials) => {
     const data = await loginUser(credentials);
+    skipNextFetchRef.current = true;
     localStorage.setItem(TOKEN_KEY, data.token);
+    setSessionNotice('');
     setToken(data.token);
     setUser(data.user);
     return data.user;
@@ -61,7 +76,9 @@ export function AuthProvider({ children }) {
 
   const register = async (payload) => {
     const data = await registerUser(payload);
+    skipNextFetchRef.current = true;
     localStorage.setItem(TOKEN_KEY, data.token);
+    setSessionNotice('');
     setToken(data.token);
     setUser(data.user);
     return data.user;
@@ -73,9 +90,11 @@ export function AuthProvider({ children }) {
         user,
         token,
         loading,
+        sessionNotice,
+        clearSessionNotice,
         login,
         register,
-        logout,
+        logout: () => logout(''),
         updateUser: setUser,
       }}
     >

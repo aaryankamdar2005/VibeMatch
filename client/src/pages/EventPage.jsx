@@ -10,10 +10,12 @@ import {
 } from '../api/events';
 import { listFriends } from '../api/friends';
 import { useAuth } from '../context/AuthContext';
+import { useSearchAnimation } from '../hooks/useSearchAnimation';
 import AppLayout from '../components/layout/AppLayout';
 import ParticipantList from '../components/ParticipantList';
 import MapView from '../components/MapView';
 import VenueCard from '../components/VenueCard';
+import SearchOverlay from '../components/SearchOverlay';
 import ErrorBanner from '../components/ErrorBanner';
 import Loader from '../components/Loader';
 
@@ -30,6 +32,8 @@ export default function EventPage() {
   const [selectedVenueRef, setSelectedVenueRef] = useState(null);
   const [showResults, setShowResults] = useState(true);
   const [error, setError] = useState(null);
+  const { state: animState, play: playAnimation, skip: skipAnimation, reset: resetAnimation } =
+    useSearchAnimation();
 
   useEffect(() => {
     let cancelled = false;
@@ -106,13 +110,23 @@ export default function EventPage() {
     setError(null);
     setSearching(true);
     setSelectedVenueRef(null);
+    resetAnimation();
     try {
       const data = await searchEventVenues(event._id);
       setEvent(data.event);
       setShowResults(true);
+      const candidates = data.results?.candidates || [];
       if (data.results?.winnerRef) {
         setSelectedVenueRef(data.results.winnerRef);
       }
+      const confirmedCount = (data.event?.participants || []).filter(
+        (p) => p.status === 'confirmed' && p.location?.coordinates?.length === 2
+      ).length;
+      playAnimation({
+        participantCount: confirmedCount,
+        candidates,
+        winnerRef: data.results?.winnerRef,
+      });
     } catch (err) {
       setError(err);
     } finally {
@@ -206,14 +220,24 @@ export default function EventPage() {
         </section>
 
         <section className="event-map-pane" aria-label="Event map">
+          <SearchOverlay
+            stage={animState.stage}
+            caption={animState.caption}
+            onSkip={() =>
+              skipAnimation(locatedConfirmed.length, event.results?.candidates?.length || 0)
+            }
+          />
           <MapView
             participants={event.participants}
             results={event.results}
             selectedVenueRef={selectedVenueRef}
             onSelectVenue={setSelectedVenueRef}
+            animationState={animState}
           />
 
-          {event.results?.computedAt && showResults && (
+          {event.results?.computedAt &&
+            (animState.stage === 'idle' || animState.stage === 'done') &&
+            showResults && (
             <aside className="results-drawer" aria-label="Meetup search results">
               <div className="results-drawer-header">
                 <div>
@@ -255,7 +279,9 @@ export default function EventPage() {
             </aside>
           )}
 
-          {event.results?.computedAt && !showResults && (
+          {event.results?.computedAt &&
+            (animState.stage === 'idle' || animState.stage === 'done') &&
+            !showResults && (
             <button
               type="button"
               className="btn btn-primary btn-sm"

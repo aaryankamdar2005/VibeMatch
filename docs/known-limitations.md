@@ -4,7 +4,7 @@
 
 1. **Crowdsourced OpenStreetMap data:** Venues from Overpass may be closed, moved, or missing metadata. OSM has very sparse price tags, so budget matching is only a small documented tie-break heuristic (`+1` to `+2` points). Every result displays a `0–4` OSM metadata confidence score and an **Open in OpenStreetMap** link so users can verify details directly.
 2. **OSRM public demo server:** The public OSRM instance supports driving profiles only and enforces shared rate/availability limits. When OSRM fails or times out, travel durations fall back to `haversine * 1.4 / 30 km/h` and are explicitly flagged in the UI as **Estimated travel times**.
-3. **Public Nominatim & Overpass limits:** Nominatim enforces max 1 request/second and Overpass can return `429`/`504` under heavy load. Both are proxied with timeouts and TTL caches, and Overpass requires an `Accept: application/json` header and clean `User-Agent`.
+3. **Public Nominatim & Overpass limits:** Nominatim enforces max 1 request/second and Overpass can return `502`/`504` under heavy load. Overpass uses a `12`s timeout and falls back to Nominatim bounded tag search (`[key=value]`, up to `5` tags, throttled at 1 req/sec) when Overpass is down; if both fail, search returns `502`.
 4. **JWT storage in `localStorage`:** Auth tokens are stored in `localStorage` for simplicity across dev/hosted origins, which is exposed to XSS compared to `httpOnly; Secure; SameSite` cookies.
 5. **No token revocation or refresh rotation:** JWTs expire after `7` days and remain valid until expiry if a user logs out or changes their password.
 6. **Bcrypt 72-byte input ceiling:** Passwords up to `128` characters are accepted by validation, though `bcryptjs` effectively evaluates up to the first 72 UTF-8 bytes.

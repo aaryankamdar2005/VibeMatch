@@ -208,4 +208,50 @@ describe('Search integration (mocked external APIs)', () => {
 
     expect(res.status).toBe(502);
   });
+
+  test('falls back to Nominatim POI search when Overpass fails', async () => {
+    const { token, eventId } = await setupOrganizerWithEvent();
+
+    await request(app)
+      .post(`/api/events/${eventId}/participants`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        name: 'Guest 1',
+        addressText: 'Koramangala',
+        location: { type: 'Point', coordinates: [77.62, 12.935] },
+        interests: ['coffee'],
+      });
+
+    global.fetch = async (url) => {
+      if (String(url).includes('overpass-api.de')) {
+        return { ok: false, status: 502 };
+      }
+      if (String(url).includes('nominatim.openstreetmap.org')) {
+        return {
+          ok: true,
+          json: async () => [
+            {
+              osm_type: 'node',
+              osm_id: 99,
+              name: 'Fallback Cafe',
+              lat: '12.96',
+              lon: '77.63',
+              extratags: { opening_hours: '09:00-22:00' },
+            },
+          ],
+        };
+      }
+      if (String(url).includes('router.project-osrm.org')) {
+        return { ok: true, json: async () => ({ code: 'Ok', durations: [[500], [520]] }) };
+      }
+      throw new Error(`Unexpected fetch URL: ${url}`);
+    };
+
+    const res = await request(app)
+      .post(`/api/events/${eventId}/search`)
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.results.candidates[0].name).toBe('Fallback Cafe');
+  });
 });

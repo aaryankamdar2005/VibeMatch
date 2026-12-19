@@ -7,10 +7,11 @@ const {
 } = require('../constants/scoring');
 const AppError = require('../utils/AppError');
 const TtlCache = require('../utils/cache');
+const { enqueueRateLimited } = require('./geocodeService');
 
 const overpassCache = new TtlCache({ maxEntries: 200 });
-const OVERPASS_TIMEOUT_MS = 45000;
-const TRANSIENT_STATUSES = new Set([429, 502, 503, 504]);
+const OVERPASS_TIMEOUT_MS = 12000;
+const NOMINATIM_POI_URL = 'https://nominatim.openstreetmap.org/search';
 
 /**
  * Convert an array of user interest keys into a deduplicated list of { key, value } OSM tags.
@@ -106,6 +107,75 @@ function parseOverpassElements(elements) {
   return venues;
 }
 
+async function fetchNominatimFallbackVenues({ center, radiusMeters, tags }) {
+  const dLat = radiusMeters / 111320;
+  const dLng = radiusMeters / (111320 * Math.max(0.1, Math.cos((center.lat * Math.PI) / 180)));
+  const viewbox = [
+    (center.lng - dLng).toFixed(4),
+    (center.lat + dLat).toFixed(4),
+    (center.lng + dLng).toFixed(4),
+    (center.lat - dLat).toFixed(4),
+  ].join(',');
+
+  const seenRefs = new Set();
+  const venues = [];
+
+  for (const { key, value } of tags.slice(0, 5)) {
+    const runFetch = async () => {
+      const url = new URL(NOMINATIM_POI_URL);
+      url.searchParams.set('format', 'jsonv2');
+      url.searchParams.set('q', `[${key}=${value}]`);
+      url.searchParams.set('viewbox', viewbox);
+      url.searchParams.set('bounded', '1');
+      url.searchParams.set('extratags', '1');
+      url.searchParams.set('limit', '20');
+
+      const res = await fetch(url.toString(), {
+        headers: {
+          'User-Agent': env.NOMINATIM_USER_AGENT,
+          Accept: 'application/json',
+          'Accept-Language': 'en',
+        },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) {
+        throw new Error(`Nominatim POI HTTP ${res.status}`);
+      }
+      return res.json();
+    };
+
+    const raw = env.isTest ? await runFetch() : await enqueueRateLimited(runFetch);
+    if (!Array.isArray(raw)) continue;
+
+    for (const item of raw) {
+      const name = item.name ? String(item.name).trim() : '';
+      const lat = Number(item.lat);
+      const lng = Number(item.lon);
+      if (!name || !item.osm_type || !item.osm_id || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+        continue;
+      }
+
+      const ref = `${item.osm_type}/${item.osm_id}`;
+      if (seenRefs.has(ref)) continue;
+      seenRefs.add(ref);
+
+      const extra = item.extratags || {};
+      venues.push({
+        ref,
+        name,
+        lat,
+        lng,
+        categories: [`${key}=${value}`],
+        tags: extra,
+        confidence: computeConfidence(extra),
+        osmUrl: `https://www.openstreetmap.org/${item.osm_type}/${item.osm_id}`,
+      });
+    }
+  }
+
+  return venues;
+}
+
 async function fetchOverpassVenues({ center, radiusMeters, tags }) {
   const tagKey = tags
     .map((t) => `${t.key}=${t.value}`)
@@ -125,51 +195,43 @@ async function fetchOverpassVenues({ center, radiusMeters, tags }) {
     tags,
   });
 
-  const maxAttempts = env.isTest ? 1 : 2;
-  let lastError;
-
-  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    let response;
-    try {
-      response = await fetch(env.OVERPASS_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          Accept: 'application/json',
-          'User-Agent': env.NOMINATIM_USER_AGENT,
-        },
-        body: `data=${encodeURIComponent(query)}`,
-        signal: AbortSignal.timeout(OVERPASS_TIMEOUT_MS),
-      });
-    } catch (err) {
-      lastError = new AppError(502, 'Venue service is busy or timed out. Please try again.');
-      if (attempt < maxAttempts) {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        continue;
-      }
-      throw lastError;
-    }
+  try {
+    const response = await fetch(env.OVERPASS_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Accept: 'application/json',
+        'User-Agent': env.NOMINATIM_USER_AGENT,
+      },
+      body: `data=${encodeURIComponent(query)}`,
+      signal: AbortSignal.timeout(OVERPASS_TIMEOUT_MS),
+    });
 
     if (!response.ok) {
-      lastError = new AppError(502, `Venue service returned status ${response.status}`);
-      if (TRANSIENT_STATUSES.has(response.status) && attempt < maxAttempts) {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        continue;
-      }
-      throw lastError;
+      throw new AppError(502, `Venue service returned status ${response.status}`);
     }
 
     const data = await response.json().catch(() => null);
     if (!data || !Array.isArray(data.elements)) {
-      throw new AppError(502, 'Venue service returned an unexpected response. Please try again.');
+      throw new AppError(502, 'Venue service returned an unexpected response.');
     }
 
     const venues = parseOverpassElements(data.elements);
     overpassCache.set(cacheKey, venues, OVERPASS_CACHE_TTL_MS);
     return venues;
+  } catch (overpassErr) {
+    // Fall back to Nominatim bounded tag search when public Overpass is overloaded or down
+    try {
+      const fallbackVenues = await fetchNominatimFallbackVenues({ center, radiusMeters, tags });
+      overpassCache.set(cacheKey, fallbackVenues, OVERPASS_CACHE_TTL_MS);
+      return fallbackVenues;
+    } catch {
+      if (overpassErr instanceof AppError) {
+        throw overpassErr;
+      }
+      throw new AppError(502, 'Venue service is busy or timed out. Please try again.');
+    }
   }
-
-  throw lastError || new AppError(502, 'Venue service is busy or timed out. Please try again.');
 }
 
 /**

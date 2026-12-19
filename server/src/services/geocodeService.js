@@ -84,4 +84,5 @@ async function searchAddress(query) {
 module.exports = {
   searchAddress,
   geocodeCache,
+  enqueueRateLimited,
 };

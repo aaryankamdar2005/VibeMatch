@@ -22,7 +22,7 @@ describe('overpassService', () => {
       radiusMeters: 2000,
       tags,
     });
-    expect(query).toContain('[out:json][timeout:15];');
+    expect(query).toContain('[out:json][timeout:30];');
     expect(query).toContain('nwr["amenity"="cafe"]["name"](around:2000,12.9716,77.5946);');
     expect(query).toContain('nwr["leisure"="park"]["name"](around:2000,12.9716,77.5946);');
     expect(query).toContain('out center tags 100;');

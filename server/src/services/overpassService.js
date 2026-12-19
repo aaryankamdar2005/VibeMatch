@@ -9,7 +9,8 @@ const AppError = require('../utils/AppError');
 const TtlCache = require('../utils/cache');
 
 const overpassCache = new TtlCache({ maxEntries: 200 });
-const OVERPASS_TIMEOUT_MS = 25000;
+const OVERPASS_TIMEOUT_MS = 45000;
+const TRANSIENT_STATUSES = new Set([429, 502, 503, 504]);
 
 /**
  * Convert an array of user interest keys into a deduplicated list of { key, value } OSM tags.
@@ -40,7 +41,7 @@ function buildOverpassQuery({ lat, lng, radiusMeters, tags }) {
     ({ key, value }) => `  nwr["${key}"="${value}"]["name"](around:${radiusMeters},${lat},${lng});`
   );
 
-  return `[out:json][timeout:15];\n(\n${lines.join('\n')}\n);\nout center tags 100;`;
+  return `[out:json][timeout:30];\n(\n${lines.join('\n')}\n);\nout center tags 100;`;
 }
 
 /**
@@ -124,30 +125,51 @@ async function fetchOverpassVenues({ center, radiusMeters, tags }) {
     tags,
   });
 
-  let response;
-  try {
-    response = await fetch(env.OVERPASS_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Accept: 'application/json',
-        'User-Agent': env.NOMINATIM_USER_AGENT,
-      },
-      body: `data=${encodeURIComponent(query)}`,
-      signal: AbortSignal.timeout(OVERPASS_TIMEOUT_MS),
-    });
-  } catch (err) {
-    throw new AppError(502, 'Venue service is busy or timed out. Please try again.');
+  const maxAttempts = env.isTest ? 1 : 2;
+  let lastError;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    let response;
+    try {
+      response = await fetch(env.OVERPASS_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+          'User-Agent': env.NOMINATIM_USER_AGENT,
+        },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: AbortSignal.timeout(OVERPASS_TIMEOUT_MS),
+      });
+    } catch (err) {
+      lastError = new AppError(502, 'Venue service is busy or timed out. Please try again.');
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        continue;
+      }
+      throw lastError;
+    }
+
+    if (!response.ok) {
+      lastError = new AppError(502, `Venue service returned status ${response.status}`);
+      if (TRANSIENT_STATUSES.has(response.status) && attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        continue;
+      }
+      throw lastError;
+    }
+
+    const data = await response.json().catch(() => null);
+    if (!data || !Array.isArray(data.elements)) {
+      throw new AppError(502, 'Venue service returned an unexpected response. Please try again.');
+    }
+
+    const venues = parseOverpassElements(data.elements);
+    overpassCache.set(cacheKey, venues, OVERPASS_CACHE_TTL_MS);
+    return venues;
   }
 
-  if (!response.ok) {
-    throw new AppError(502, `Venue service returned status ${response.status}`);
-  }
-
-  const data = await response.json();
-  const venues = parseOverpassElements(data.elements);
-  overpassCache.set(cacheKey, venues, OVERPASS_CACHE_TTL_MS);
-  return venues;
+  throw lastError || new AppError(502, 'Venue service is busy or timed out. Please try again.');
 }
 
 /**

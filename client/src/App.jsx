@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AppLayout from './components/layout/AppLayout';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Profile from './pages/Profile';
 import NotFound from './pages/NotFound';
 
 function Placeholder({ title }) {
@@ -44,7 +45,7 @@ export default function App() {
             path="/profile"
             element={
               <ProtectedRoute>
-                <Placeholder title="Profile" />
+                <Profile />
               </ProtectedRoute>
             }
           />

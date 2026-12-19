@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Check, ChevronDown, ChevronUp, Pencil, Trash2, X } from 'lucide-react';
 import {
   addParticipant,
   confirmParticipation,
@@ -7,9 +8,11 @@ import {
   getEvent,
   removeParticipant,
   searchEventVenues,
+  updateEvent,
 } from '../api/events';
 import { listFriends } from '../api/friends';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { useSearchAnimation } from '../hooks/useSearchAnimation';
 import AppLayout from '../components/layout/AppLayout';
 import ParticipantList from '../components/ParticipantList';
@@ -17,63 +20,82 @@ import MapView from '../components/MapView';
 import VenueCard from '../components/VenueCard';
 import SearchOverlay from '../components/SearchOverlay';
 import ErrorBanner from '../components/ErrorBanner';
-import Loader from '../components/Loader';
+import { Button, ErrorState, Modal, SkeletonRow } from '../components/ui';
 
 export default function EventPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { showToast } = useToast();
 
   const [event, setEvent] = useState(null);
   const [friends, setFriends] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [searching, setSearching] = useState(false);
   const [selectedVenueRef, setSelectedVenueRef] = useState(null);
   const [showResults, setShowResults] = useState(true);
-  const [error, setError] = useState(null);
-  const { state: animState, play: playAnimation, skip: skipAnimation, reset: resetAnimation } =
-    useSearchAnimation();
+  const [mobileSheetExpanded, setMobileSheetExpanded] = useState(false);
+  const [actionError, setActionError] = useState(null);
+
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [draftTitle, setDraftTitle] = useState('');
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+
+  const {
+    state: animState,
+    play: playAnimation,
+    skip: skipAnimation,
+    reset: resetAnimation,
+  } = useSearchAnimation();
+
+  const loadEventData = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const [evData, frData] = await Promise.all([
+        getEvent(id),
+        listFriends().catch(() => ({ friends: [] })),
+      ]);
+      setEvent(evData.event);
+      setFriends(frData.friends || []);
+    } catch (err) {
+      setLoadError(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
 
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-
-    Promise.all([getEvent(id), listFriends().catch(() => ({ friends: [] }))])
-      .then(([evData, frData]) => {
-        if (!cancelled) {
-          setEvent(evData.event);
-          setFriends(frData.friends || []);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+    loadEventData();
+  }, [loadEventData]);
 
   if (loading) {
     return (
-      <AppLayout title="Event">
-        <Loader label="Loading event..." />
+      <AppLayout breadcrumb="Events">
+        <div className="vm-list-panel">
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+        </div>
       </AppLayout>
     );
   }
 
-  if (!event) {
+  if (loadError || !event) {
     return (
-      <AppLayout title="Event">
-        <ErrorBanner error={error || 'Event could not be loaded.'} />
-        <Link to="/" className="btn btn-secondary">
-          ← Back to Dashboard
-        </Link>
+      <AppLayout breadcrumb="Events">
+        <ErrorState
+          title="Could not open event"
+          message={loadError?.message || "We couldn't find that event."}
+          onRetry={loadEventData}
+        />
+        <div style={{ textAlign: 'center', marginTop: 'var(--space-4)' }}>
+          <Link to="/app" className="vm-btn vm-btn-secondary vm-btn-md">
+            Back to dashboard
+          </Link>
+        </div>
       </AppLayout>
     );
   }
@@ -88,26 +110,35 @@ export default function EventPage() {
 
   let searchDisabledReason = '';
   if (locatedConfirmed.length < 2) {
-    searchDisabledReason = 'Need at least 2 confirmed participants with locations to search.';
+    searchDisabledReason = 'Add one more confirmed person with a location.';
   } else if (!hasAnyInterests) {
-    searchDisabledReason = 'Select at least one interest on confirmed participants first.';
+    searchDisabledReason = 'Pick at least one interest on confirmed people first.';
   }
 
   async function runAction(fn) {
-    setError(null);
+    setActionError(null);
     setBusy(true);
     try {
       const data = await fn();
       if (data?.event) setEvent(data.event);
     } catch (err) {
-      setError(err);
+      setActionError(err);
+      throw err;
     } finally {
       setBusy(false);
     }
   }
 
+  async function handleSaveTitle(e) {
+    e.preventDefault();
+    if (!draftTitle.trim()) return;
+    await runAction(() => updateEvent(event._id, { title: draftTitle.trim() }));
+    setEditingTitle(false);
+    showToast('Event updated');
+  }
+
   async function handleFindPlace() {
-    setError(null);
+    setActionError(null);
     setSearching(true);
     setSelectedVenueRef(null);
     resetAnimation();
@@ -115,6 +146,7 @@ export default function EventPage() {
       const data = await searchEventVenues(event._id);
       setEvent(data.event);
       setShowResults(true);
+      setMobileSheetExpanded(false);
       const candidates = data.results?.candidates || [];
       if (data.results?.winnerRef) {
         setSelectedVenueRef(data.results.winnerRef);
@@ -128,105 +160,170 @@ export default function EventPage() {
         winnerRef: data.results?.winnerRef,
       });
     } catch (err) {
-      setError(err);
+      setActionError(err);
     } finally {
       setSearching(false);
     }
   }
 
-  async function handleDelete() {
-    if (!window.confirm('Delete this event?')) return;
+  async function confirmDeleteEvent() {
     setBusy(true);
     try {
       await deleteEvent(event._id);
-      navigate('/', { replace: true });
+      showToast('Event deleted');
+      navigate('/app', { replace: true });
     } catch (err) {
-      setError(err);
+      setActionError(err);
       setBusy(false);
+      setDeleteConfirmOpen(false);
     }
   }
 
+  const resultsReady =
+    Boolean(event.results?.computedAt) &&
+    (animState.stage === 'idle' || animState.stage === 'done');
+
+  const candidates = event.results?.candidates || [];
+  const winner =
+    candidates.find((c) => c.ref === event.results?.winnerRef) || candidates[0] || null;
+
   return (
-    <AppLayout title={event.title} fullBleed>
-      <div className="event-workspace">
-        <section className="event-panel" aria-label="Event details and participants">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-            <div>
-              <Link to="/" className="help-text">
-                ← All events
-              </Link>
-              <h1 style={{ margin: '4px 0', fontSize: '1.3rem' }}>{event.title}</h1>
+    <AppLayout
+      breadcrumb={
+        <span>
+          <Link to="/app" className="vm-crumb-link">
+            Events
+          </Link>{' '}
+          / {event.title}
+        </span>
+      }
+      fullBleed
+    >
+      <div className="vm-event-workspace">
+        <section className="vm-event-panel" aria-label="Event details and people">
+          <div className="vm-event-panel-scroll">
+            <div className="vm-event-head">
+              {editingTitle ? (
+                <form onSubmit={handleSaveTitle} className="vm-title-edit-form">
+                  <label htmlFor="edit-event-title" className="sr-only">
+                    Event title
+                  </label>
+                  <input
+                    id="edit-event-title"
+                    type="text"
+                    className="vm-input"
+                    maxLength={80}
+                    value={draftTitle}
+                    onChange={(e) => setDraftTitle(e.target.value)}
+                    autoFocus
+                  />
+                  <button type="submit" className="vm-icon-btn" aria-label="Save title">
+                    <Check size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="vm-icon-btn"
+                    onClick={() => setEditingTitle(false)}
+                    aria-label="Cancel title edit"
+                  >
+                    <X size={16} />
+                  </button>
+                </form>
+              ) : (
+                <div className="vm-event-title-row">
+                  <h1 className="vm-event-title">{event.title}</h1>
+                  {isOrganizer && (
+                    <div className="vm-event-title-actions">
+                      <button
+                        type="button"
+                        className="vm-icon-btn"
+                        aria-label="Edit event title"
+                        onClick={() => {
+                          setDraftTitle(event.title);
+                          setEditingTitle(true);
+                        }}
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="vm-icon-btn vm-icon-danger"
+                        aria-label="Delete event"
+                        onClick={() => setDeleteConfirmOpen(true)}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {event.scheduledFor && (
-                <div className="help-text">
+                <div className="vm-help">
                   {new Date(event.scheduledFor).toLocaleString(undefined, {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
+                    weekday: 'short',
+                    day: 'numeric',
+                    month: 'short',
+                    hour: 'numeric',
+                    minute: '2-digit',
                   })}
                 </div>
               )}
             </div>
-            {isOrganizer && (
-              <button
-                type="button"
-                className="btn btn-sm btn-danger"
-                onClick={handleDelete}
-                disabled={busy}
-              >
-                Delete
-              </button>
-            )}
+
+            <ErrorBanner error={actionError} onDismiss={() => setActionError(null)} />
+
+            <ParticipantList
+              event={event}
+              currentUserId={user._id}
+              friends={friends}
+              isOrganizer={isOrganizer}
+              busy={busy}
+              onAddFriend={(userId) => runAction(() => addParticipant(event._id, { userId }))}
+              onAddGuest={(guest) => runAction(() => addParticipant(event._id, guest))}
+              onRemoveParticipant={(pid) =>
+                runAction(async () => {
+                  const res = await removeParticipant(event._id, pid);
+                  if (!isOrganizer) {
+                    navigate('/app', { replace: true });
+                  }
+                  return res;
+                })
+              }
+              onConfirmMe={(payload) =>
+                runAction(() => confirmParticipation(event._id, payload))
+              }
+            />
           </div>
 
-          <ErrorBanner error={error} onDismiss={() => setError(null)} />
-
           {isOrganizer && (
-            <div>
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ width: '100%' }}
-                disabled={!canSearch || busy || searching}
-                onClick={handleFindPlace}
-              >
-                {searching ? 'Searching venues & travel times...' : 'Find place to meet'}
-              </button>
+            <div className="vm-event-panel-sticky">
               {!canSearch && (
-                <p className="help-text" style={{ marginBottom: 0 }}>
+                <p className="vm-help" style={{ marginBottom: 'var(--space-2)' }}>
                   {searchDisabledReason}
                 </p>
               )}
+              <Button
+                variant="primary"
+                size="lg"
+                className="vm-btn-full"
+                disabled={!canSearch || busy}
+                loading={searching}
+                onClick={handleFindPlace}
+              >
+                Find a place
+              </Button>
             </div>
           )}
-
-          <ParticipantList
-            event={event}
-            currentUserId={user._id}
-            friends={friends}
-            isOrganizer={isOrganizer}
-            busy={busy}
-            onAddFriend={(userId) => runAction(() => addParticipant(event._id, { userId }))}
-            onAddGuest={(guest) => runAction(() => addParticipant(event._id, guest))}
-            onRemoveParticipant={(pid) =>
-              runAction(async () => {
-                const res = await removeParticipant(event._id, pid);
-                if (event.organizer.toString() !== user._id.toString()) {
-                  navigate('/', { replace: true });
-                }
-                return res;
-              })
-            }
-            onConfirmMe={(payload) => runAction(() => confirmParticipation(event._id, payload))}
-          />
         </section>
 
-        <section className="event-map-pane" aria-label="Event map">
+        <section className="vm-event-map-pane" aria-label="Event map">
           <SearchOverlay
             stage={animState.stage}
             caption={animState.caption}
-            onSkip={() =>
-              skipAnimation(locatedConfirmed.length, event.results?.candidates?.length || 0)
-            }
+            onSkip={() => skipAnimation(locatedConfirmed.length, candidates.length)}
           />
+
           <MapView
             participants={event.participants}
             results={event.results}
@@ -235,35 +332,62 @@ export default function EventPage() {
             animationState={animState}
           />
 
-          {event.results?.computedAt &&
-            (animState.stage === 'idle' || animState.stage === 'done') &&
-            showResults && (
-            <aside className="results-drawer" aria-label="Meetup search results">
-              <div className="results-drawer-header">
+          {resultsReady && showResults && (
+            <aside
+              className={`vm-results-panel ${mobileSheetExpanded ? 'is-expanded' : ''}`}
+              aria-label="Ranked venues"
+            >
+              <div className="vm-results-header">
                 <div>
-                  <strong>Ranked Venues ({event.results.candidates?.length || 0})</strong>
-                  <div className="help-text">
+                  <div className="vm-results-heading">
+                    {candidates.length > 0 ? `Top matches (${candidates.length})` : 'No venues found'}
+                  </div>
+                  <div className="vm-help">
                     {event.results.routingSource === 'estimated'
-                      ? 'Estimated travel times (OSRM unavailable)'
-                      : 'Driving times via OSRM'}
+                      ? 'Estimated times (OSRM unavailable)'
+                      : 'Real driving times'}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-secondary"
-                  onClick={() => setShowResults(false)}
-                >
-                  Hide
-                </button>
+
+                <div className="vm-results-header-actions">
+                  <button
+                    type="button"
+                    className="vm-icon-btn vm-mobile-sheet-toggle"
+                    onClick={() => setMobileSheetExpanded((prev) => !prev)}
+                    aria-label={mobileSheetExpanded ? 'Collapse results' : 'Expand results'}
+                  >
+                    {mobileSheetExpanded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+                  </button>
+                  <button
+                    type="button"
+                    className="vm-icon-btn"
+                    onClick={() => setShowResults(false)}
+                    aria-label="Hide results"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
               </div>
 
-              <div className="results-drawer-body">
-                {!event.results.candidates || event.results.candidates.length === 0 ? (
-                  <p className="help-text" style={{ margin: 0 }}>
-                    No venues found nearby matching those interests. Try adding different interests and search again.
+              {winner && !mobileSheetExpanded && (
+                <button
+                  type="button"
+                  className="vm-mobile-collapsed-summary"
+                  onClick={() => setMobileSheetExpanded(true)}
+                >
+                  <span>{winner.name}</span>
+                  <span className="vm-score-badge">{winner.score}</span>
+                </button>
+              )}
+
+              <div className="vm-results-body">
+                {candidates.length === 0 ? (
+                  <p className="vm-help" style={{ margin: 0 }}>
+                    No venues matched those interests nearby. Try adding different interests and
+                    search again.
                   </p>
                 ) : (
-                  event.results.candidates.map((venue, idx) => (
+                  candidates.map((venue, idx) => (
                     <VenueCard
                       key={venue.ref}
                       venue={venue}
@@ -279,20 +403,37 @@ export default function EventPage() {
             </aside>
           )}
 
-          {event.results?.computedAt &&
-            (animState.stage === 'idle' || animState.stage === 'done') &&
-            !showResults && (
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              style={{ position: 'absolute', top: 16, right: 16, zIndex: 500 }}
+          {resultsReady && !showResults && (
+            <Button
+              variant="primary"
+              size="md"
+              className="vm-show-results-btn"
               onClick={() => setShowResults(true)}
             >
-              Show results ({event.results.candidates?.length || 0})
-            </button>
+              Show results ({candidates.length})
+            </Button>
           )}
         </section>
       </div>
+
+      <Modal
+        isOpen={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+        title="Delete event"
+      >
+        <p style={{ marginTop: 0 }}>
+          Delete <strong>{event.title}</strong>? All participant entries and saved results will be
+          removed.
+        </p>
+        <div className="vm-modal-actions">
+          <Button variant="secondary" onClick={() => setDeleteConfirmOpen(false)}>
+            Cancel
+          </Button>
+          <Button variant="danger" loading={busy} onClick={confirmDeleteEvent}>
+            Remove
+          </Button>
+        </div>
+      </Modal>
     </AppLayout>
   );
 }

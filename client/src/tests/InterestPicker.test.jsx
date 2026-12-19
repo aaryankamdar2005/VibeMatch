@@ -9,14 +9,14 @@ describe('InterestPicker', () => {
 
     render(<InterestPicker selected={initial} onChange={onChange} max={8} />);
 
-    expect(screen.getByText('8 / 8 selected')).toBeInTheDocument();
+    expect(screen.getByText('8 of 8 selected')).toBeInTheDocument();
 
     // Unselected chip ("Arcade") should be disabled at max=8
     const arcadeBtn = screen.getByRole('button', { name: 'Arcade' });
     expect(arcadeBtn).toBeDisabled();
 
-    // Selected chip ("Coffee & Cafes") stays enabled and toggles off cleanly
-    const coffeeBtn = screen.getByRole('button', { name: 'Coffee & Cafes' });
+    // Selected chip ("Coffee & cafes") stays enabled and toggles off cleanly
+    const coffeeBtn = screen.getByRole('button', { name: 'Coffee & cafes' });
     expect(coffeeBtn).toBeEnabled();
     fireEvent.click(coffeeBtn);
     expect(onChange).toHaveBeenCalledWith(initial.filter((k) => k !== 'coffee'));

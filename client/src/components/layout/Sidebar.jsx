@@ -1,47 +1,61 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { LayoutGrid, Users, UserRound, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { Avatar, RoutesMark } from '../ui';
 
-export default function Sidebar({ isOpen, onClose }) {
+const NAV_ITEMS = [
+  { to: '/app', label: 'Dashboard', icon: LayoutGrid, end: true },
+  { to: '/app/friends', label: 'Friends', icon: Users, end: false },
+  { to: '/app/profile', label: 'Profile', icon: UserRound, end: false },
+];
+
+export default function Sidebar() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    logout();
+    navigate('/', { replace: true });
+  }
 
   return (
-    <aside className={`sidebar ${isOpen ? 'open' : ''}`} aria-label="Primary navigation">
-      <div className="sidebar-brand">
-        <span className="brand-dot" aria-hidden="true" />
-        <span>Vibe Match</span>
-      </div>
+    <aside className="vm-sidebar" aria-label="Primary navigation">
+      <NavLink to="/" className="vm-sidebar-brand">
+        <RoutesMark size={30} />
+        <span className="vm-wordmark">Vibe Match</span>
+      </NavLink>
 
-      <nav className="sidebar-nav">
-        <NavLink
-          to="/"
-          end
-          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          onClick={onClose}
-        >
-          Dashboard
-        </NavLink>
-        <NavLink
-          to="/friends"
-          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          onClick={onClose}
-        >
-          Friends
-        </NavLink>
-        <NavLink
-          to="/profile"
-          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          onClick={onClose}
-        >
-          Profile
-        </NavLink>
+      <nav className="vm-sidebar-nav">
+        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            title={label}
+            className={({ isActive }) => `vm-nav-link ${isActive ? 'is-active' : ''}`}
+          >
+            <Icon size={18} aria-hidden="true" />
+            <span className="vm-nav-label">{label}</span>
+          </NavLink>
+        ))}
       </nav>
 
-      <div className="sidebar-footer">
-        <div className="help-text" style={{ padding: '0 6px' }}>
-          Signed in as <strong>{user?.name}</strong>
+      <div className="vm-sidebar-footer">
+        <div className="vm-user-chip">
+          <Avatar name={user?.name || ''} colorIndex={0} size="sm" />
+          <div className="vm-user-meta">
+            <div className="vm-user-name">{user?.name}</div>
+            <div className="vm-user-email">{user?.email}</div>
+          </div>
         </div>
-        <button type="button" className="btn btn-secondary" onClick={logout}>
-          Logout
+        <button
+          type="button"
+          className="vm-sidebar-logout"
+          onClick={handleLogout}
+          title="Log out"
+        >
+          <LogOut size={16} aria-hidden="true" />
+          <span className="vm-nav-label">Log out</span>
         </button>
       </div>
     </aside>

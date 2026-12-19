@@ -1,0 +1,48 @@
+:root {
+  /* Colour: neutrals (cool, not cream) */
+  --bg:            #F3F6F7;
+  --surface:       #FFFFFF;
+  --surface-sunk:  #EAF0F2;
+  --border:        #D9E1E6;
+  --ink:           #12263A;
+  --ink-muted:     #5B6B7B;
+
+  /* Colour: brand */
+  --primary:       #0B7A7C;
+  --primary-hover: #096567;
+  --primary-soft:  #E3F3F3;
+  --meet:          #F5B700;
+  --meet-ink:      #12263A;
+
+  /* Colour: feedback */
+  --danger: #B42318;  --danger-soft: #FDECEA;
+  --success: #1B7F4B; --success-soft: #E6F4EC;
+  --warning: #8A5A00; --warning-soft: #FFF4D6;
+
+  /* Participant "route" colours (>= 4.5:1 against white for initials) */
+  --route-1: #2459D6; --route-2: #C8431D; --route-3: #2E7D32; --route-4: #7B3FC4;
+  --route-5: #B85C00; --route-6: #C2185B; --route-7: #00789A; --route-8: #7A4B2A;
+
+  /* Type */
+  --font-display: "Bricolage Grotesque Variable", "Segoe UI", system-ui, sans-serif;
+  --font-body:    "Figtree Variable", "Segoe UI", system-ui, sans-serif;
+
+  /* Type scale (1.2 ratio) */
+  --text-xs: 0.8125rem;  --text-sm: 0.9rem;   --text-md: 1rem;
+  --text-lg: 1.2rem;     --text-xl: 1.5rem;   --text-2xl: 1.9rem;
+  --text-3xl: 2.6rem;    --text-hero: clamp(2.4rem, 5.5vw, 4rem);
+
+  /* Spacing (4px base) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 72px;
+
+  /* Radii: deliberately different by role */
+  --radius-control: 8px;
+  --radius-panel:   12px;
+  --radius-pill:    999px;
+
+  /* Elevation: flat by default, shadow only for floating layers */
+  --shadow-float: 0 8px 24px rgba(18, 38, 58, 0.14);
+
+  --focus-ring: 0 0 0 3px rgba(11, 122, 124, 0.35);
+}

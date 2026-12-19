@@ -24,7 +24,15 @@
 
 ---
 
-## 3. Architecture
+## 3. Design
+
+- **Concept (the transit map):** Each participant has a distinct route colour (`--route-1`..`--route-8`), converging on a single marigold meeting point (`--meet`, reserved exclusively for the meeting point, winner pin, and score badge).
+- **Design tokens & typography:** Centralized in `client/src/styles/tokens.css` with self-hosted **Bricolage Grotesque Variable** (headings/numbers) and **Figtree Variable** (body text) via Fontsource, flat bordered panels, and `--shadow-float` reserved for floating layers (modals, dropdowns, map results panel).
+- **Accessibility & responsiveness:** Visible labels linked via `aria-describedby`, keyboard-accessible address autocomplete (`role="listbox"`), focus-trapped modals, `prefers-reduced-motion` support on SVG and Leaflet animations, and responsive layouts down to `360px` with a bottom mobile tab bar.
+
+---
+
+## 4. Architecture
 
 - **Flow:** React client (`client/`) → Express REST API (`server/src/app.js`) → MongoDB Atlas + external OSM/OSRM proxies (`geocodeService`, `overpassService`, `routingService`).
 - See [docs/architecture.md](docs/architecture.md) for the full Mermaid diagram and 9-step search pipeline breakdown.
@@ -99,11 +107,13 @@ npm test
 
 ---
 
-## 6. Screenshots & Demo
+## 7. Screenshots & Demo
 
 > **[PLACEHOLDER — ADD LIVE APP SCREENSHOTS & DEMO VIDEO LINK AFTER RUNNING LOCALLY]**
-> - Dashboard & Event setup screenshot
-> - Animated map search & ranked venue results screenshot
+> - Landing page (desktop + mobile)
+> - Dashboard (with events and empty state)
+> - Event page with search animation mid-run
+> - Event page with ranked results
 > - Short demo video link: `<URL>`
 
 ---

@@ -33,3 +33,14 @@ Fill in **PASS / FAIL** and any bugs found when running the full app locally (`s
 - [ ] Verify too-spread-out group (`>60 km`) shows the `422` error banner cleanly
 - [ ] Verify invalid/expired token redirects to `/login`
 - [ ] Verify non-participant `Account C` receives `403` when accessing `Account A`'s event
+
+## UI Redesign, Accessibility & Responsive Checklist
+
+- [ ] Responsive check (no horizontal scroll) at `360px`, `768px`, `1024px`, and `1440px`
+- [ ] Keyboard-only tab navigation across Landing, Login, Dashboard, Friends, Profile, and EventPage (modals trap focus and restore on Escape)
+- [ ] `prefers-reduced-motion` renders hero and search animations in final state immediately
+- [ ] Lighthouse Accessibility >= 90 on Landing (`/`), Login (`/login`), Dashboard (`/app`), and EventPage (`/app/events/:id`):
+  - Landing: `_pending_`
+  - Login: `_pending_`
+  - Dashboard: `_pending_`
+  - EventPage: `_pending_`

@@ -1,44 +1,50 @@
 import { Link } from 'react-router-dom';
-
-const STATUS_BADGE = {
-  draft: 'badge',
-  searching: 'badge badge-warning',
-  done: 'badge badge-success',
-  failed: 'badge badge-warning',
-};
+import { AvatarStack, StatusPill } from './ui';
 
 export default function EventCard({ event }) {
   const dateLabel = event.scheduledFor
     ? new Date(event.scheduledFor).toLocaleString(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        hour: 'numeric',
+        minute: '2-digit',
       })
-    : 'Flexible date';
+    : 'No date yet';
 
-  const confirmedCount = (event.participants || []).filter(
-    (p) => p.status === 'confirmed'
-  ).length;
+  const winner =
+    event.status === 'done' && event.results?.candidates?.length
+      ? event.results.candidates.find((c) => c.ref === event.results.winnerRef) ||
+        event.results.candidates[0]
+      : null;
+
+  const longestMins =
+    winner?.travelSeconds?.length > 0
+      ? Math.max(1, Math.round(Math.max(...winner.travelSeconds) / 60))
+      : null;
 
   return (
-    <Link
-      to={`/events/${event._id}`}
-      className="card"
-      style={{ display: 'flex', flexDirection: 'column', gap: 10, color: 'inherit', textDecoration: 'none' }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-        <h3 style={{ margin: 0, fontSize: '1.08rem' }}>{event.title}</h3>
-        <span className={STATUS_BADGE[event.status] || 'badge'}>{event.status}</span>
+    <Link to={`/app/events/${event._id}`} className="vm-card vm-event-card">
+      <div className="vm-event-card-top">
+        <h3 className="vm-event-card-title">{event.title}</h3>
+        <StatusPill status={event.status} />
       </div>
 
-      <div className="help-text">{dateLabel}</div>
+      <div className="vm-help">{dateLabel}</div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: 6 }}>
-        <span className="badge badge-primary">
-          {event.participants?.length || 0} participants ({confirmedCount} confirmed)
-        </span>
-        <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--primary)' }}>
-          Open →
-        </span>
+      {winner && (
+        <div className="vm-event-winner-line">
+          <span className="vm-meet-dot" aria-hidden="true" />
+          <span>
+            {winner.name}
+            {longestMins !== null ? ` · ${longestMins} min longest trip` : ''}
+          </span>
+        </div>
+      )}
+
+      <div className="vm-event-card-bottom">
+        <AvatarStack participants={event.participants || []} />
+        <span className="vm-help">{(event.participants || []).length} people</span>
       </div>
     </Link>
   );

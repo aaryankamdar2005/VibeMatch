@@ -1,32 +1,50 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { updateProfile } from '../api/auth';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { BUDGET_OPTIONS } from '../constants/interests';
 import AppLayout from '../components/layout/AppLayout';
 import AddressInput from '../components/AddressInput';
 import InterestPicker from '../components/InterestPicker';
 import ErrorBanner from '../components/ErrorBanner';
+import { Button, Input } from '../components/ui';
 
 export default function Profile() {
   const { user, updateUser } = useAuth();
+  const { showToast } = useToast();
 
-  const [name, setName] = useState(user?.name || '');
-  const [home, setHome] = useState(
-    user?.home?.location?.coordinates?.length === 2 ? user.home : null
-  );
-  const [interests, setInterests] = useState(user?.interests || []);
-  const [budget, setBudget] = useState(user?.budget || 'medium');
+  const initialName = user?.name || '';
+  const initialHome =
+    user?.home?.location?.coordinates?.length === 2 ? user.home : null;
+  const initialInterests = useMemo(() => user?.interests || [], [user?.interests]);
+  const initialBudget = user?.budget || 'medium';
+
+  const [name, setName] = useState(initialName);
+  const [home, setHome] = useState(initialHome);
+  const [interests, setInterests] = useState(initialInterests);
+  const [budget, setBudget] = useState(initialBudget);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-  const [savedMsg, setSavedMsg] = useState('');
+
+  const isDirty = useMemo(() => {
+    const nameChanged = name.trim() !== initialName.trim();
+    const budgetChanged = budget !== initialBudget;
+    const interestsChanged =
+      [...interests].sort().join(',') !== [...initialInterests].sort().join(',');
+    const homeChanged =
+      (home?.addressText || '') !== (initialHome?.addressText || '') ||
+      JSON.stringify(home?.location?.coordinates || null) !==
+        JSON.stringify(initialHome?.location?.coordinates || null);
+
+    return nameChanged || budgetChanged || interestsChanged || homeChanged;
+  }, [name, budget, interests, home, initialName, initialBudget, initialInterests, initialHome]);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError(null);
-    setSavedMsg('');
 
     if (!name.trim()) {
-      setError('Name cannot be empty.');
+      setError('Display name cannot be empty.');
       return;
     }
 
@@ -44,7 +62,7 @@ export default function Profile() {
     try {
       const data = await updateProfile(payload);
       updateUser(data.user);
-      setSavedMsg('Profile saved.');
+      showToast('Profile saved');
     } catch (err) {
       setError(err);
     } finally {
@@ -53,64 +71,102 @@ export default function Profile() {
   }
 
   return (
-    <AppLayout title="Profile">
-      <div className="page-header">
-        <h1>Your Profile</h1>
+    <AppLayout breadcrumb="Profile">
+      <div className="vm-page-header">
+        <h1 className="vm-page-title">Profile</h1>
       </div>
 
-      <div className="card" style={{ maxWidth: 680 }}>
-        <ErrorBanner error={error} onDismiss={() => setError(null)} />
-        {savedMsg && <div className="success-banner">{savedMsg}</div>}
+      <ErrorBanner error={error} onDismiss={() => setError(null)} />
 
-        <form onSubmit={handleSubmit}>
-          <div className="form-field">
-            <label htmlFor="profile-name">Display name</label>
-            <input
+      <form onSubmit={handleSubmit} className="vm-profile-form">
+        <section className="vm-profile-section">
+          <div className="vm-profile-aside">
+            <h2>About you</h2>
+            <p className="vm-help">Your name appears on events and friend lists.</p>
+          </div>
+          <div className="vm-card">
+            <Input
               id="profile-name"
+              label="Display name"
               type="text"
-              className="input"
               maxLength={40}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
             />
           </div>
+        </section>
 
-          <AddressInput
-            id="profile-home"
-            label="Home neighborhood / starting address"
-            initialAddress={user?.home?.addressText || ''}
-            initialLocation={user?.home?.location || null}
-            onSelect={(picked) => setHome(picked)}
-          />
-
-          <InterestPicker
-            selected={interests}
-            onChange={setInterests}
-            label="Your meetup interests"
-          />
-
-          <div className="form-field">
-            <label htmlFor="profile-budget">Preferred budget</label>
-            <select
-              id="profile-budget"
-              className="input"
-              value={budget}
-              onChange={(e) => setBudget(e.target.value)}
-            >
-              {BUDGET_OPTIONS.map((b) => (
-                <option key={b.value} value={b.value}>
-                  {b.label}
-                </option>
-              ))}
-            </select>
+        <section className="vm-profile-section">
+          <div className="vm-profile-aside">
+            <h2>Home location</h2>
+            <p className="vm-help">
+              Used as your starting point when you confirm an event. Never shared in your friends
+              list.
+            </p>
           </div>
+          <div className="vm-card">
+            <AddressInput
+              id="profile-home"
+              label="Home neighborhood or street"
+              initialAddress={user?.home?.addressText || ''}
+              initialLocation={user?.home?.location || null}
+              onSelect={(picked) => setHome(picked)}
+            />
+          </div>
+        </section>
 
-          <button type="submit" className="btn btn-primary" disabled={saving}>
-            {saving ? 'Saving...' : 'Save profile'}
-          </button>
-        </form>
-      </div>
+        <section className="vm-profile-section">
+          <div className="vm-profile-aside">
+            <h2>Interests</h2>
+            <p className="vm-help">
+              Venues are scored higher when they match what you and your friends pick here.
+            </p>
+          </div>
+          <div className="vm-card">
+            <InterestPicker
+              selected={interests}
+              onChange={setInterests}
+              label="Meetup interests"
+            />
+          </div>
+        </section>
+
+        <section className="vm-profile-section">
+          <div className="vm-profile-aside">
+            <h2>Budget</h2>
+            <p className="vm-help">Used as a light tie-breaker when OpenStreetMap lists venue type.</p>
+          </div>
+          <div className="vm-card">
+            <div className="vm-field" style={{ marginBottom: 0 }}>
+              <span className="vm-label">Preferred budget</span>
+              <div className="vm-segmented" role="radiogroup" aria-label="Preferred budget">
+                {BUDGET_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={budget === option.value}
+                    className={`vm-seg-btn ${budget === option.value ? 'is-active' : ''}`}
+                    onClick={() => setBudget(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {isDirty && (
+          <div className="vm-sticky-save-bar">
+            <span className="vm-help">You have unsaved profile changes.</span>
+            <Button type="submit" variant="primary" loading={saving}>
+              Save changes
+            </Button>
+          </div>
+        )}
+      </form>
     </AppLayout>
   );
 }

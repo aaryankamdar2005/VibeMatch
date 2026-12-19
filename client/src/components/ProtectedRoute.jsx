@@ -1,13 +1,23 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import Loader from './Loader';
+import { SkeletonCard } from './ui';
 
 export default function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
 
   if (loading) {
-    return <Loader label="Checking your session..." />;
+    return (
+      <div className="vm-route-loading" role="status" aria-label="Checking session">
+        <div className="vm-content-container">
+          <div className="vm-cards-grid">
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (!user) {

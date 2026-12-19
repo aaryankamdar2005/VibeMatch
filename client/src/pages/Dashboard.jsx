@@ -1,32 +1,41 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Check, Plus } from 'lucide-react';
 import { createEvent, listEvents } from '../api/events';
+import { listFriends } from '../api/friends';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import AppLayout from '../components/layout/AppLayout';
 import EventCard from '../components/EventCard';
 import ErrorBanner from '../components/ErrorBanner';
-import Loader from '../components/Loader';
+import { Button, EmptyState, ErrorState, Input, Modal, SkeletonCard } from '../components/ui';
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [events, setEvents] = useState([]);
+  const [friendCount, setFriendCount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
-  const [actionError, setActionError] = useState(null);
 
   const [showModal, setShowModal] = useState(false);
   const [title, setTitle] = useState('');
   const [scheduledFor, setScheduledFor] = useState('');
+  const [createError, setCreateError] = useState(null);
   const [creating, setCreating] = useState(false);
 
-  const loadEvents = useCallback(async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const data = await listEvents();
-      setEvents(data.events || []);
+      const [evData, frData] = await Promise.all([
+        listEvents(),
+        listFriends().catch(() => ({ friends: [] })),
+      ]);
+      setEvents(evData.events || []);
+      setFriendCount((frData.friends || []).length);
     } catch (err) {
       setLoadError(err);
     } finally {
@@ -35,17 +44,27 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    loadEvents();
-  }, [loadEvents]);
+    loadData();
+  }, [loadData]);
 
-  const missingProfileSetup =
-    !user?.home?.location?.coordinates?.length || !(user?.interests?.length > 0);
+  const hasHome = Boolean(user?.home?.location?.coordinates?.length === 2);
+  const hasFriend = friendCount !== null ? friendCount > 0 : false;
+  const hasEvent = events.length > 0;
+  const showChecklist = !loading && !loadError && (!hasHome || !hasFriend || !hasEvent);
+
+  const [mountTime] = useState(() => Date.now());
+  const upcomingEvents = events.filter(
+    (ev) => !ev.scheduledFor || new Date(ev.scheduledFor).getTime() >= mountTime
+  );
+  const pastEvents = events.filter(
+    (ev) => ev.scheduledFor && new Date(ev.scheduledFor).getTime() < mountTime
+  );
 
   async function handleCreate(e) {
     e.preventDefault();
-    setActionError(null);
+    setCreateError(null);
     if (!title.trim()) {
-      setActionError('Please enter an event title.');
+      setCreateError('Enter an event title.');
       return;
     }
 
@@ -59,109 +78,151 @@ export default function Dashboard() {
       setShowModal(false);
       setTitle('');
       setScheduledFor('');
-      navigate(`/events/${data.event._id}`);
+      showToast('Event created');
+      navigate(`/app/events/${data.event._id}`);
     } catch (err) {
-      setActionError(err);
+      setCreateError(err);
     } finally {
       setCreating(false);
     }
   }
 
   return (
-    <AppLayout title="Dashboard">
-      <div className="page-header">
-        <h1>My Events</h1>
-        <button type="button" className="btn btn-primary" onClick={() => setShowModal(true)}>
-          + Create event
-        </button>
+    <AppLayout breadcrumb="Dashboard">
+      <div className="vm-page-header">
+        <h1 className="vm-page-title">Your events</h1>
+        <Button
+          variant="primary"
+          icon={<Plus size={16} />}
+          onClick={() => {
+            setCreateError(null);
+            setShowModal(true);
+          }}
+        >
+          Create event
+        </Button>
       </div>
 
-      {missingProfileSetup && (
-        <div className="card" style={{ marginBottom: 20, borderColor: 'var(--primary)', background: 'var(--primary-soft)' }}>
-          <strong>Complete your profile</strong> for better meetup recommendations: set your home
-          neighborhood and interests in <Link to="/profile">Profile</Link>.
-        </div>
+      {showChecklist && (
+        <section className="vm-card vm-checklist" aria-label="Getting started checklist">
+          <h2 className="vm-checklist-title">Get ready for your first meetup</h2>
+          <ol className="vm-checklist-list">
+            <li className={hasHome ? 'is-done' : ''}>
+              <span className="vm-check-badge" aria-hidden="true">
+                {hasHome ? <Check size={13} /> : '1'}
+              </span>
+              <Link to="/app/profile">Set your home address</Link>
+            </li>
+            <li className={hasFriend ? 'is-done' : ''}>
+              <span className="vm-check-badge" aria-hidden="true">
+                {hasFriend ? <Check size={13} /> : '2'}
+              </span>
+              <Link to="/app/friends">Add a friend</Link>
+            </li>
+            <li className={hasEvent ? 'is-done' : ''}>
+              <span className="vm-check-badge" aria-hidden="true">
+                {hasEvent ? <Check size={13} /> : '3'}
+              </span>
+              <button
+                type="button"
+                className="vm-link-btn"
+                onClick={() => setShowModal(true)}
+              >
+                Create your first event
+              </button>
+            </li>
+          </ol>
+        </section>
       )}
-
-      <ErrorBanner error={actionError} onDismiss={() => setActionError(null)} />
 
       {loading ? (
-        <Loader label="Loading your events..." />
+        <div className="vm-cards-grid">
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
       ) : loadError ? (
-        <div className="card" role="alert">
-          <h2 style={{ marginTop: 0, fontSize: '1.1rem' }}>Could not load your events</h2>
-          <p className="help-text" style={{ marginTop: 4 }}>
-            {loadError.message}
-          </p>
-          <button type="button" className="btn btn-primary" onClick={loadEvents}>
-            Retry
-          </button>
-        </div>
+        <ErrorState
+          title="Could not load your events"
+          message={loadError.message}
+          onRetry={loadData}
+        />
       ) : events.length === 0 ? (
-        <div className="card">
-          <p className="help-text" style={{ marginTop: 0 }}>
-            You do not have any events yet. Create one to invite friends or guests and find a fair meetup spot!
-          </p>
-          <button type="button" className="btn btn-primary" onClick={() => setShowModal(true)}>
-            Create your first event
-          </button>
-        </div>
+        <EmptyState
+          title="No events yet"
+          description="Create an event, add friends, and find a place that works for everyone."
+          action={
+            <Button variant="primary" icon={<Plus size={16} />} onClick={() => setShowModal(true)}>
+              Create event
+            </Button>
+          }
+        />
       ) : (
-        <div className="grid-cards">
-          {events.map((ev) => (
-            <EventCard key={ev._id} event={ev} />
-          ))}
+        <div className="vm-events-groups">
+          {upcomingEvents.length > 0 && (
+            <section aria-labelledby="upcoming-heading">
+              <h2 id="upcoming-heading" className="vm-group-heading">
+                Upcoming
+              </h2>
+              <div className="vm-cards-grid">
+                {upcomingEvents.map((ev) => (
+                  <EventCard key={ev._id} event={ev} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {pastEvents.length > 0 && (
+            <section aria-labelledby="past-heading">
+              <h2 id="past-heading" className="vm-group-heading">
+                Past
+              </h2>
+              <div className="vm-cards-grid">
+                {pastEvents.map((ev) => (
+                  <EventCard key={ev._id} event={ev} />
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       )}
 
-      {showModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="create-event-title">
-          <div className="card modal-card">
-            <h2 id="create-event-title" style={{ marginTop: 0 }}>
-              Create Event
-            </h2>
-            <form onSubmit={handleCreate}>
-              <div className="form-field">
-                <label htmlFor="event-title-input">Title</label>
-                <input
-                  id="event-title-input"
-                  type="text"
-                  className="input"
-                  placeholder="Saturday Coffee & Catchup"
-                  maxLength={80}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  required
-                />
-              </div>
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title="Create event"
+      >
+        <ErrorBanner error={createError} onDismiss={() => setCreateError(null)} />
+        <form onSubmit={handleCreate}>
+          <Input
+            id="event-title-input"
+            label="Title"
+            type="text"
+            placeholder="Friday dinner"
+            maxLength={80}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+          />
 
-              <div className="form-field">
-                <label htmlFor="event-date-input">Date & time (optional)</label>
-                <input
-                  id="event-date-input"
-                  type="datetime-local"
-                  className="input"
-                  value={scheduledFor}
-                  onChange={(e) => setScheduledFor(e.target.value)}
-                />
-              </div>
+          <Input
+            id="event-date-input"
+            label="Date and time (optional)"
+            type="datetime-local"
+            value={scheduledFor}
+            onChange={(e) => setScheduledFor(e.target.value)}
+          />
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => setShowModal(false)}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={creating}>
-                  {creating ? 'Creating...' : 'Create event'}
-                </button>
-              </div>
-            </form>
+          <div className="vm-modal-actions">
+            <Button variant="secondary" onClick={() => setShowModal(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={creating}>
+              Create event
+            </Button>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
     </AppLayout>
   );
 }

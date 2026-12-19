@@ -1,4 +1,35 @@
+import {
+  BookOpen,
+  Coffee,
+  Dices,
+  Dumbbell,
+  Film,
+  Gamepad2,
+  IceCreamCone,
+  Palette,
+  Sandwich,
+  Sparkles,
+  Trees,
+  Utensils,
+  Wine,
+} from 'lucide-react';
 import { INTEREST_OPTIONS } from '../constants/interests';
+import { Chip } from './ui';
+
+const ICON_MAP = {
+  Coffee,
+  Utensils,
+  Sandwich,
+  IceCreamCone,
+  Wine,
+  Trees,
+  Palette,
+  BookOpen,
+  Film,
+  Dices,
+  Dumbbell,
+  Gamepad2,
+};
 
 export default function InterestPicker({
   selected = [],
@@ -18,28 +49,27 @@ export default function InterestPicker({
   }
 
   return (
-    <div className="form-field">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: '0.88rem', fontWeight: 600 }}>{label}</span>
-        <span className="help-text">
-          {selected.length} / {max} selected
+    <div className="vm-field">
+      <div className="vm-interest-header">
+        <span className="vm-label">{label}</span>
+        <span className="vm-help">
+          {selected.length} of {max} selected
         </span>
       </div>
 
-      <div className="interest-grid" role="group" aria-label={label}>
+      <div className="vm-interest-grid" role="group" aria-label={label}>
         {INTEREST_OPTIONS.map((option) => {
           const isSelected = selected.includes(option.key);
+          const IconComponent = ICON_MAP[option.icon] || Sparkles;
           return (
-            <button
+            <Chip
               key={option.key}
-              type="button"
-              className={`interest-chip ${isSelected ? 'selected' : ''}`}
-              aria-pressed={isSelected}
+              label={option.label}
+              icon={<IconComponent size={15} />}
+              selected={isSelected}
               disabled={!isSelected && atLimit}
               onClick={() => toggleInterest(option.key)}
-            >
-              {option.label}
-            </button>
+            />
           );
         })}
       </div>

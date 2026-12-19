@@ -1,39 +1,55 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Trash2, UserPlus } from 'lucide-react';
 import { addFriend, listFriends, removeFriend } from '../api/friends';
+import { useToast } from '../context/ToastContext';
 import AppLayout from '../components/layout/AppLayout';
 import ErrorBanner from '../components/ErrorBanner';
-import Loader from '../components/Loader';
+import {
+  Avatar,
+  Button,
+  EmptyState,
+  ErrorState,
+  Input,
+  Modal,
+  SkeletonRow,
+} from '../components/ui';
 
 export default function Friends() {
+  const { showToast } = useToast();
+
   const [friends, setFriends] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(null);
+  const [formError, setFormError] = useState(null);
+
+  const [removeTarget, setRemoveTarget] = useState(null);
+  const [removing, setRemoving] = useState(false);
+
+  const loadFriends = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const data = await listFriends();
+      setFriends(data.friends || []);
+    } catch (err) {
+      setLoadError(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    listFriends()
-      .then((data) => {
-        if (!cancelled) setFriends(data.friends || []);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    loadFriends();
+  }, [loadFriends]);
 
   async function handleAdd(e) {
     e.preventDefault();
-    setError(null);
+    setFormError(null);
     if (!email.trim()) {
-      setError('Enter your friend’s email address.');
+      setFormError("Enter your friend's email address.");
       return;
     }
 
@@ -42,86 +58,128 @@ export default function Friends() {
       const data = await addFriend(email.trim());
       setFriends((prev) => [...prev, data.friend]);
       setEmail('');
+      showToast('Friend added');
     } catch (err) {
-      setError(err);
+      if (err.status === 404) {
+        setFormError('No account with that email. Check the spelling or ask them to sign up.');
+      } else {
+        setFormError(err);
+      }
     } finally {
       setSubmitting(false);
     }
   }
 
-  async function handleRemove(friendId) {
-    setError(null);
+  async function confirmRemove() {
+    if (!removeTarget) return;
+    setRemoving(true);
     try {
-      await removeFriend(friendId);
-      setFriends((prev) => prev.filter((f) => f._id !== friendId));
+      await removeFriend(removeTarget._id);
+      setFriends((prev) => prev.filter((f) => f._id !== removeTarget._id));
+      setRemoveTarget(null);
+      showToast('Friend removed');
     } catch (err) {
-      setError(err);
+      setFormError(err);
+      setRemoveTarget(null);
+    } finally {
+      setRemoving(false);
     }
   }
 
   return (
-    <AppLayout title="Friends">
-      <div className="page-header">
-        <h1>Friends</h1>
+    <AppLayout breadcrumb="Friends">
+      <div className="vm-page-header">
+        <h1 className="vm-page-title">Friends</h1>
       </div>
 
-      <ErrorBanner error={error} onDismiss={() => setError(null)} />
-
-      <div className="card" style={{ maxWidth: 640, marginBottom: 20 }}>
-        <h2 style={{ marginTop: 0, fontSize: '1.05rem' }}>Add a friend by email</h2>
-        <form onSubmit={handleAdd} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <label htmlFor="friend-email" className="sr-only">
-            Friend email
-          </label>
-          <input
-            id="friend-email"
-            type="email"
-            className="input"
-            style={{ flex: '1 1 240px' }}
-            placeholder="friend@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
-            {submitting ? 'Adding...' : 'Add friend'}
-          </button>
+      <section className="vm-card vm-friends-add-card" aria-label="Add a friend">
+        <ErrorBanner error={formError} onDismiss={() => setFormError(null)} />
+        <form onSubmit={handleAdd} className="vm-inline-form">
+          <div style={{ flex: '1 1 260px' }}>
+            <Input
+              id="friend-email"
+              label="Add a friend by email"
+              type="email"
+              placeholder="friend@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              helper="Friendships are mutual. Exact coordinates stay private until an event is confirmed."
+              required
+            />
+          </div>
+          <Button
+            type="submit"
+            variant="primary"
+            icon={<UserPlus size={16} />}
+            loading={submitting}
+            className="vm-inline-submit"
+          >
+            Add friend
+          </Button>
         </form>
-        <p className="help-text" style={{ marginBottom: 0 }}>
-          Friendships are mutual. Exact coordinates stay private until a shared event is confirmed.
-        </p>
-      </div>
+      </section>
 
       {loading ? (
-        <Loader label="Loading friends..." />
+        <div className="vm-list-panel">
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+        </div>
+      ) : loadError ? (
+        <ErrorState
+          title="Could not load friends"
+          message={loadError.message}
+          onRetry={loadFriends}
+        />
       ) : friends.length === 0 ? (
-        <div className="card">
-          <p className="help-text" style={{ margin: 0 }}>
-            No friends yet. Add someone by email above, or invite guests directly on an event page.
-          </p>
-        </div>
+        <EmptyState
+          title="No friends yet"
+          description="Add someone by email above, or add guests directly inside an event."
+        />
       ) : (
-        <div className="grid-cards">
-          {friends.map((friend) => (
-            <div key={friend._id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontWeight: 700 }}>{friend.name}</div>
-              <div className="help-text">{friend.email}</div>
-              <div className="help-text">
-                {friend.addressText ? `Area: ${friend.addressText}` : 'No saved home area yet'}
+        <ul className="vm-list-panel" aria-label="Your friends">
+          {friends.map((friend, idx) => (
+            <li key={friend._id} className="vm-list-row">
+              <div className="vm-row-left">
+                <Avatar name={friend.name} colorIndex={idx} />
+                <div className="vm-row-meta">
+                  <div className="vm-row-title">{friend.name}</div>
+                  <div className="vm-help">
+                    {friend.email}
+                    {friend.addressText ? ` · ${friend.addressText}` : ' · No saved home area'}
+                  </div>
+                </div>
               </div>
-              <div style={{ marginTop: 'auto', paddingTop: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-danger"
-                  onClick={() => handleRemove(friend._id)}
-                >
-                  Remove
-                </button>
-              </div>
-            </div>
+              <Button
+                variant="ghost"
+                icon={<Trash2 size={15} />}
+                onClick={() => setRemoveTarget(friend)}
+              >
+                Remove
+              </Button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
+
+      <Modal
+        isOpen={Boolean(removeTarget)}
+        onClose={() => setRemoveTarget(null)}
+        title="Remove friend"
+      >
+        <p style={{ marginTop: 0 }}>
+          Remove <strong>{removeTarget?.name}</strong> from your friends list? This removes the
+          connection for both of you.
+        </p>
+        <div className="vm-modal-actions">
+          <Button variant="secondary" onClick={() => setRemoveTarget(null)}>
+            Cancel
+          </Button>
+          <Button variant="danger" loading={removing} onClick={confirmRemove}>
+            Remove
+          </Button>
+        </div>
+      </Modal>
     </AppLayout>
   );
 }

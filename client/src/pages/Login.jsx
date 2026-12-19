@@ -1,16 +1,20 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { Button, Input, RoutesMark } from '../components/ui';
 import ErrorBanner from '../components/ErrorBanner';
 
 export default function Login() {
   const { user, login, sessionNotice, clearSessionNotice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from?.pathname || '/';
+  const redirectTo = location.state?.from?.pathname || '/app';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
@@ -25,10 +29,11 @@ export default function Login() {
     setError(null);
     clearSessionNotice();
 
-    if (!email.trim() || !password) {
-      setError('Please enter both your email and password.');
-      return;
-    }
+    const nextErrors = {};
+    if (!email.trim()) nextErrors.email = 'Enter your email address.';
+    if (!password) nextErrors.password = 'Enter your password.';
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
 
     setSubmitting(true);
     try {
@@ -42,57 +47,87 @@ export default function Login() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="card auth-card">
-        <h1 style={{ marginTop: 0, marginBottom: 4 }}>Sign in to Vibe Match</h1>
-        <p className="help-text" style={{ marginTop: 0, marginBottom: 20 }}>
-          Plan fair meetups matched to everyone&apos;s interests.
-        </p>
+    <div className="vm-auth-layout">
+      <main className="vm-auth-main">
+        <div className="vm-auth-form-wrap">
+          <Link to="/" className="vm-auth-mobile-brand">
+            <RoutesMark size={32} />
+            <span className="vm-wordmark">Vibe Match</span>
+          </Link>
 
-        <ErrorBanner
-          error={displayedError}
-          onDismiss={() => {
-            setError(null);
-            clearSessionNotice();
-          }}
-        />
+          <h1 className="vm-auth-title">Log in to Vibe Match</h1>
+          <p className="vm-help" style={{ marginBottom: 'var(--space-5)' }}>
+            Pick up your meetup plans where you left off.
+          </p>
 
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="form-field">
-            <label htmlFor="login-email">Email</label>
-            <input
+          <ErrorBanner
+            error={displayedError}
+            onDismiss={() => {
+              setError(null);
+              clearSessionNotice();
+            }}
+          />
+
+          <form onSubmit={handleSubmit} noValidate>
+            <Input
               id="login-email"
+              label="Email"
               type="email"
-              className="input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              error={fieldErrors.email}
               autoComplete="email"
               required
             />
-          </div>
 
-          <div className="form-field">
-            <label htmlFor="login-password">Password</label>
-            <input
+            <Input
               id="login-password"
-              type="password"
-              className="input"
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              error={fieldErrors.password}
               autoComplete="current-password"
               required
+              rightSlot={
+                <button
+                  type="button"
+                  className="vm-input-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              }
             />
-          </div>
 
-          <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={submitting}>
-            {submitting ? 'Signing in...' : 'Sign in'}
-          </button>
-        </form>
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              loading={submitting}
+              className="vm-btn-full"
+            >
+              Log in
+            </Button>
+          </form>
 
-        <p className="help-text" style={{ marginTop: 16, textAlign: 'center' }}>
-          New here? <Link to="/register">Create an account</Link>
+          <p className="vm-auth-switch">
+            New here? <Link to="/register">Create an account</Link>
+          </p>
+        </div>
+      </main>
+
+      <aside className="vm-auth-brand-panel" aria-hidden="true">
+        <RoutesMark
+          size={92}
+          colors={['#FFFFFF', '#E3F3F3', '#FFFFFF']}
+          meetColor="var(--meet)"
+        />
+        <p className="vm-auth-brand-copy">
+          Plan meetups people don&apos;t dread travelling to.
         </p>
-      </div>
+      </aside>
     </div>
   );
 }

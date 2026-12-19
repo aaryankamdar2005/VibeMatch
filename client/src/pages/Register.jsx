@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { Button, Input, RoutesMark } from '../components/ui';
 import ErrorBanner from '../components/ErrorBanner';
 
 export default function Register() {
@@ -10,34 +12,30 @@ export default function Register() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/app" replace />;
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError(null);
 
-    if (!name.trim()) {
-      setError('Please enter your name.');
-      return;
-    }
-    if (!email.trim()) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters long.');
-      return;
-    }
+    const nextErrors = {};
+    if (!name.trim()) nextErrors.name = 'Enter your name.';
+    if (!email.trim()) nextErrors.email = 'Enter a valid email address.';
+    if (password.length < 8) nextErrors.password = 'Password must be at least 8 characters.';
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
 
     setSubmitting(true);
     try {
       await register({ name: name.trim(), email: email.trim(), password });
-      navigate('/profile', { replace: true });
+      navigate('/app/profile', { replace: true });
     } catch (err) {
       setError(err);
     } finally {
@@ -46,68 +44,96 @@ export default function Register() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="card auth-card">
-        <h1 style={{ marginTop: 0, marginBottom: 4 }}>Create your account</h1>
-        <p className="help-text" style={{ marginTop: 0, marginBottom: 20 }}>
-          Set your home neighborhood and interests after signing up.
-        </p>
+    <div className="vm-auth-layout">
+      <main className="vm-auth-main">
+        <div className="vm-auth-form-wrap">
+          <Link to="/" className="vm-auth-mobile-brand">
+            <RoutesMark size={32} />
+            <span className="vm-wordmark">Vibe Match</span>
+          </Link>
 
-        <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          <h1 className="vm-auth-title">Create your account</h1>
+          <p className="vm-help" style={{ marginBottom: 'var(--space-5)' }}>
+            Add your home area and interests right after signing up.
+          </p>
 
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="form-field">
-            <label htmlFor="register-name">Name</label>
-            <input
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+
+          <form onSubmit={handleSubmit} noValidate>
+            <Input
               id="register-name"
+              label="Name"
               type="text"
-              className="input"
               maxLength={40}
               value={name}
               onChange={(e) => setName(e.target.value)}
+              error={fieldErrors.name}
               autoComplete="name"
               required
             />
-          </div>
 
-          <div className="form-field">
-            <label htmlFor="register-email">Email</label>
-            <input
+            <Input
               id="register-email"
+              label="Email"
               type="email"
-              className="input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              error={fieldErrors.email}
               autoComplete="email"
               required
             />
-          </div>
 
-          <div className="form-field">
-            <label htmlFor="register-password">Password</label>
-            <input
+            <Input
               id="register-password"
-              type="password"
-              className="input"
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
               minLength={8}
               maxLength={128}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              helper="At least 8 characters."
+              error={fieldErrors.password}
               autoComplete="new-password"
               required
+              rightSlot={
+                <button
+                  type="button"
+                  className="vm-input-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              }
             />
-            <span className="help-text">At least 8 characters.</span>
-          </div>
 
-          <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={submitting}>
-            {submitting ? 'Creating account...' : 'Create account'}
-          </button>
-        </form>
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              loading={submitting}
+              className="vm-btn-full"
+            >
+              Create account
+            </Button>
+          </form>
 
-        <p className="help-text" style={{ marginTop: 16, textAlign: 'center' }}>
-          Already have an account? <Link to="/login">Sign in</Link>
+          <p className="vm-auth-switch">
+            Already have an account? <Link to="/login">Log in</Link>
+          </p>
+        </div>
+      </main>
+
+      <aside className="vm-auth-brand-panel" aria-hidden="true">
+        <RoutesMark
+          size={92}
+          colors={['#FFFFFF', '#E3F3F3', '#FFFFFF']}
+          meetColor="var(--meet)"
+        />
+        <p className="vm-auth-brand-copy">
+          Plan meetups people don&apos;t dread travelling to.
         </p>
-      </div>
+      </aside>
     </div>
   );
 }

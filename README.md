@@ -112,10 +112,10 @@ npm run lint
 
 ## 7. Screenshots & Demo
 
-### Landing Page (Live Animated Mumbai Map Hero)
+
 ![Landing page](docs/screenshots/landing-hero.jpg)
 
-### Dashboard (Indexed Events Container)
+### Dashboard
 ![Dashboard events index](docs/screenshots/dashboard-events.jpg)
 
 ### Event Workspace (Avatars, Dark Activity Dropdown & Ranked Results)

@@ -296,7 +296,7 @@ export default function EventPage() {
             />
           </div>
 
-          {isOrganizer && (
+          {isOrganizer ? (
             <div className="vm-event-panel-sticky">
               {!canSearch && (
                 <p className="vm-help" style={{ marginBottom: 'var(--space-2)' }}>
@@ -313,6 +313,13 @@ export default function EventPage() {
               >
                 Find a place
               </Button>
+            </div>
+          ) : (
+            <div className="vm-event-panel-sticky">
+              <p className="vm-help">
+                Only the organiser can run Find a place. Once they search, the results will appear
+                here.
+              </p>
             </div>
           )}
         </section>

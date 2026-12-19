@@ -5,8 +5,10 @@ export function getInitials(name = '') {
     name
       .trim()
       .split(/\s+/)
+      .map((part) => part.replace(/[^a-zA-Z0-9]/g, ''))
+      .filter(Boolean)
       .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() || '')
+      .map((part) => part[0].toUpperCase())
       .join('') || '?'
   );
 }

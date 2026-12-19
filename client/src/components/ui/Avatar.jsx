@@ -1,3 +1,4 @@
+import { AVATAR_MAP } from '../../constants/avatars';
 import { getRouteColor } from '../../constants/interests';
 
 export function getInitials(name = '') {
@@ -13,16 +14,27 @@ export function getInitials(name = '') {
   );
 }
 
-export function Avatar({ name = '', colorIndex = 0, size = 'md', className = '' }) {
-  const color = getRouteColor(colorIndex);
+export function Avatar({ name = '', avatar = '', colorIndex = 0, size = 'md', className = '' }) {
+  const ringColor = getRouteColor(colorIndex);
+  const avatarItem = avatar ? AVATAR_MAP[avatar] : null;
+
   return (
     <span
-      className={`vm-avatar vm-avatar-${size} ${className}`.trim()}
-      style={{ backgroundColor: color }}
+      className={`vm-avatar vm-avatar-${size} ${avatarItem ? 'has-artwork' : ''} ${className}`.trim()}
+      style={{ borderColor: ringColor }}
       aria-label={name || undefined}
       title={name || undefined}
     >
-      {getInitials(name)}
+      {avatarItem ? (
+        <img
+          src={avatarItem.dataUri}
+          alt=""
+          className="vm-avatar-svg"
+          draggable={false}
+        />
+      ) : (
+        getInitials(name)
+      )}
     </span>
   );
 }
@@ -37,6 +49,7 @@ export function AvatarStack({ participants = [], maxVisible = 4 }) {
         <Avatar
           key={p._id || `${p.name}-${idx}`}
           name={p.name}
+          avatar={p.avatar}
           colorIndex={idx}
           size="sm"
           className="vm-avatar-stacked"

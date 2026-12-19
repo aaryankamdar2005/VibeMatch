@@ -4,6 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Button, Input, RoutesMark } from '../components/ui';
 import ErrorBanner from '../components/ErrorBanner';
+import HeroRoutes from '../components/HeroRoutes';
 
 export default function Login() {
   const { user, login, sessionNotice, clearSessionNotice } = useAuth();
@@ -50,12 +51,12 @@ export default function Login() {
     <div className="vm-auth-layout">
       <main className="vm-auth-main">
         <div className="vm-auth-form-wrap">
-          <Link to="/" className="vm-auth-mobile-brand">
-            <RoutesMark size={32} />
+          <Link to="/" className="vm-auth-brand">
+            <RoutesMark size={26} />
             <span className="vm-wordmark">Vibe Match</span>
           </Link>
 
-          <h1 className="vm-auth-title">Log in to Vibe Match</h1>
+          <h1 className="vm-auth-title">Log in</h1>
           <p className="vm-help" style={{ marginBottom: 'var(--space-5)' }}>
             Pick up your meetup plans where you left off.
           </p>
@@ -118,12 +119,9 @@ export default function Login() {
         </div>
       </main>
 
-      <aside className="vm-auth-brand-panel" aria-hidden="true">
-        <RoutesMark
-          size={92}
-          colors={['#FFFFFF', '#E3F3F3', '#FFFFFF']}
-          meetColor="var(--meet)"
-        />
+      <aside className="vm-auth-map-panel" aria-hidden="true">
+        <HeroRoutes staticMode showLabels={false} className="vm-auth-map-bg" />
+        <div className="vm-auth-map-scrim" />
         <p className="vm-auth-brand-copy">
           Plan meetups people don&apos;t dread travelling to.
         </p>

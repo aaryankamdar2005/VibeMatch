@@ -29,22 +29,22 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="toast-region" aria-live="polite" aria-atomic="true">
+      <div className="vm-toast-region" aria-live="polite" aria-atomic="true">
         {toasts.map((toast) => (
-          <div key={toast.id} className={`toast toast-${toast.variant}`} role="status">
+          <div key={toast.id} className={`vm-toast vm-toast-${toast.variant}`} role="status">
             {toast.variant === 'error' ? (
-              <AlertCircle size={18} aria-hidden="true" />
+              <AlertCircle size={16} aria-hidden="true" />
             ) : (
-              <CheckCircle2 size={18} aria-hidden="true" />
+              <CheckCircle2 size={16} aria-hidden="true" />
             )}
             <span>{toast.message}</span>
             <button
               type="button"
-              className="toast-close"
+              className="vm-toast-close"
               onClick={() => dismiss(toast.id)}
               aria-label="Dismiss notification"
             >
-              <X size={16} aria-hidden="true" />
+              <X size={14} aria-hidden="true" />
             </button>
           </div>
         ))}

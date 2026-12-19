@@ -34,11 +34,15 @@ Fill in **PASS / FAIL** and any bugs found when running the full app locally (`s
 - [ ] Verify invalid/expired token redirects to `/login`
 - [ ] Verify non-participant `Account C` receives `403` when accessing `Account A`'s event
 
-## UI Redesign, Accessibility & Responsive Checklist
+## UI Redesign, Accessibility & Responsive Checklist (V2 Dark Mode)
 
-- [ ] Responsive check (no horizontal scroll) at `360px`, `768px`, `1024px`, and `1440px`
+- [ ] Text contrast >= 4.5:1 and interactive borders (`--border-input`) >= 3:1 on `--bg`, `--bg-raised`, and `--glass`
+- [ ] Orange `--accent` used as text only for links on `--bg` / `--bg-raised` (not on `--surface-2` without checking contrast)
+- [ ] Focus visible everywhere (`outline: var(--focus)` with `2px` offset), including over the dark Leaflet map
+- [ ] Responsive check (no horizontal scroll, >= `44px` touch targets on mobile) at `360px`, `768px`, `1024px`, and `1440px`
 - [ ] Keyboard-only tab navigation across Landing, Login, Dashboard, Friends, Profile, and EventPage (modals trap focus and restore on Escape)
-- [ ] `prefers-reduced-motion` renders hero and search animations in final state immediately
+- [ ] `prefers-reduced-motion` stops hero, search animation, shimmer, and pulsing dot immediately
+- [ ] Map markers have accessible names and the participant list conveys equivalent information without relying on colour alone
 - [ ] Lighthouse Accessibility >= 90 on Landing (`/`), Login (`/login`), Dashboard (`/app`), and EventPage (`/app/events/:id`):
   - Landing: `_pending_`
   - Login: `_pending_`

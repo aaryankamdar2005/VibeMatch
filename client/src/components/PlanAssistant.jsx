@@ -1,221 +1,132 @@
-import { useState } from 'react';
-import { MessageSquare, RotateCcw, Send } from 'lucide-react';
-import { sendPlanChat } from '../api/events';
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, RotateCcw } from 'lucide-react';
 import { PLAN_PRESETS } from '../constants/interests';
 import { useToast } from '../context/ToastContext';
-import { Button } from './ui';
 
-const INITIAL_MESSAGES = [
-  {
-    id: 'welcome',
-    role: 'assistant',
-    text: 'Want to do something specific today instead of using profile interests? Pick a quick plan below or tell me what you feel like doing (e.g. "mystery rooms" or "turf football").',
-    suggestedPlan: null,
-  },
-];
+const PROFILE_OPTION = {
+  id: 'profiles',
+  label: 'Use everyone’s profile interests',
+  mode: 'profiles',
+  interests: [],
+};
 
-export default function PlanAssistant({ eventId, currentPlan, isOrganizer, onApplyPlan, busy }) {
+export default function PlanAssistant({ currentPlan, onApplyPlan, busy }) {
   const { showToast } = useToast();
-  const [chatOpen, setChatOpen] = useState(false);
-  const [messages, setMessages] = useState(INITIAL_MESSAGES);
-  const [input, setInput] = useState('');
-  const [sending, setSending] = useState(false);
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
 
   const isCustom =
     currentPlan?.mode === 'custom' &&
     Array.isArray(currentPlan.interests) &&
     currentPlan.interests.length > 0;
 
-  async function applyPlan(planObj, toastLabel) {
-    await onApplyPlan(planObj);
-    showToast(toastLabel || 'Event plan updated');
-  }
+  const activeLabel = isCustom
+    ? currentPlan.label || currentPlan.interests.join(', ')
+    : PROFILE_OPTION.label;
 
-  async function handlePresetClick(preset) {
-    if (!isOrganizer || busy) return;
-    await applyPlan(
-      {
-        mode: 'custom',
-        label: preset.label,
-        interests: preset.interests,
-      },
-      `Plan set: ${preset.label}`
-    );
-  }
-
-  async function handleSendMessage(textToSend) {
-    const trimmed = textToSend.trim();
-    if (!trimmed || sending) return;
-
-    const userMsg = {
-      id: `u-${Date.now()}`,
-      role: 'user',
-      text: trimmed,
-    };
-    setMessages((prev) => [...prev, userMsg]);
-    setInput('');
-    setSending(true);
-
-    try {
-      const res = await sendPlanChat(eventId, trimmed);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `a-${Date.now()}`,
-          role: 'assistant',
-          text: res.reply,
-          suggestedPlan: res.suggestedPlan || null,
-        },
-      ]);
-    } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `e-${Date.now()}`,
-          role: 'assistant',
-          text: err.message || 'Could not process that plan right now.',
-          suggestedPlan: null,
-        },
-      ]);
-    } finally {
-      setSending(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    function handleOutside(e) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
     }
-  }
+    function handleEsc(e) {
+      if (e.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [open]);
 
-  function handleFormSubmit(e) {
-    e.preventDefault();
-    handleSendMessage(input);
+  async function selectOption(option) {
+    setOpen(false);
+    if (busy) return;
+    if (option.mode === 'profiles') {
+      await onApplyPlan({ mode: 'profiles', label: '', interests: [] });
+      showToast('Using profile interests');
+      return;
+    }
+    await onApplyPlan({
+      mode: 'custom',
+      label: option.label,
+      interests: option.interests,
+    });
+    showToast(`Activity set: ${option.label}`);
   }
 
   return (
-    <section className="vm-plan-box" aria-label="Event activity plan">
+    <section className="vm-plan-box" aria-label="Meetup activity">
       <div className="vm-plan-header">
-        <div>
-          <div className="vm-plan-heading">Meetup plan</div>
-          <div className="vm-help">
-            {isCustom
-              ? `Custom: ${currentPlan.label || currentPlan.interests.join(', ')}`
-              : 'Using everyone’s profile interests'}
-          </div>
+        <div className="vm-plan-title-col">
+          <div className="vm-plan-heading">Activity</div>
+          <div className="vm-plan-subtitle">Pick what the group wants to do</div>
         </div>
-
-        <div style={{ display: 'flex', gap: 'var(--space-1)', alignItems: 'center' }}>
-          {isOrganizer && isCustom && (
-            <button
-              type="button"
-              className="vm-icon-btn"
-              title="Switch back to profile interests"
-              aria-label="Reset to profile interests"
-              disabled={busy}
-              onClick={() =>
-                applyPlan({ mode: 'profiles', label: '', interests: [] }, 'Using profile interests')
-              }
-            >
-              <RotateCcw size={15} aria-hidden="true" />
-            </button>
-          )}
-          <Button
-            variant="secondary"
-            size="md"
-            icon={<MessageSquare size={15} />}
-            onClick={() => setChatOpen((prev) => !prev)}
+        {isCustom && (
+          <button
+            type="button"
+            className="vm-icon-btn vm-icon-btn-sm"
+            title="Reset to profile interests"
+            aria-label="Reset to profile interests"
+            disabled={busy}
+            onClick={() => selectOption(PROFILE_OPTION)}
           >
-            {chatOpen ? 'Close planner' : 'Plan chat'}
-          </Button>
-        </div>
+            <RotateCcw size={14} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
-      {isOrganizer && (
-        <div className="vm-preset-row" aria-label="Pre-suggested meetup plans">
-          {PLAN_PRESETS.map((preset) => {
-            const active =
-              isCustom &&
-              currentPlan.label === preset.label;
-            return (
+      <div className="vm-activity-dropdown" ref={wrapRef}>
+        <button
+          type="button"
+          className={`vm-activity-trigger ${open ? 'is-open' : ''}`}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          disabled={busy}
+          onClick={() => setOpen((prev) => !prev)}
+        >
+          <span className="vm-truncate">{activeLabel}</span>
+          <ChevronDown
+            size={15}
+            className={`vm-activity-chevron ${open ? 'is-open' : ''}`}
+            aria-hidden="true"
+          />
+        </button>
+
+        {open && (
+          <ul className="vm-activity-menu" role="listbox" aria-label="Choose meetup activity">
+            <li role="option" aria-selected={!isCustom}>
               <button
-                key={preset.id}
                 type="button"
-                className={`vm-preset-pill ${active ? 'is-active' : ''}`}
-                aria-pressed={active}
-                disabled={busy}
-                onClick={() => handlePresetClick(preset)}
+                className={`vm-activity-option ${!isCustom ? 'is-selected' : ''}`}
+                onClick={() => selectOption(PROFILE_OPTION)}
               >
-                {preset.label}
+                <span>{PROFILE_OPTION.label}</span>
+                {!isCustom && <Check size={14} className="vm-activity-check" aria-hidden="true" />}
               </button>
-            );
-          })}
-        </div>
-      )}
-
-      {chatOpen && (
-        <div className="vm-plan-chat" aria-label="Plan assistant chatbox">
-          <div className="vm-chat-presets">
-            {PLAN_PRESETS.slice(0, 4).map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className="vm-chat-suggestion"
-                onClick={() => handleSendMessage(p.label)}
-                disabled={sending}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="vm-chat-thread" aria-live="polite">
-            {messages.map((msg) => (
-              <div key={msg.id} className={`vm-chat-bubble is-${msg.role}`}>
-                <p style={{ margin: 0 }}>{msg.text}</p>
-                {msg.suggestedPlan && isOrganizer && (
-                  <div style={{ marginTop: 'var(--space-2)' }}>
-                    <Button
-                      variant="primary"
-                      size="md"
-                      loading={busy}
-                      onClick={() =>
-                        applyPlan(
-                          msg.suggestedPlan,
-                          msg.suggestedPlan.mode === 'profiles'
-                            ? 'Using profile interests'
-                            : `Plan set: ${msg.suggestedPlan.label}`
-                        )
-                      }
-                    >
-                      Apply plan
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-
-          <form onSubmit={handleFormSubmit} className="vm-chat-form">
-            <label htmlFor="plan-chat-input" className="sr-only">
-              Describe what you want to do
-            </label>
-            <input
-              id="plan-chat-input"
-              type="text"
-              className="vm-input"
-              placeholder="e.g. mystery rooms or turf cricket..."
-              maxLength={240}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-            />
-            <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              loading={sending}
-              icon={<Send size={15} />}
-              aria-label="Send plan message"
-            >
-              Send
-            </Button>
-          </form>
-        </div>
-      )}
+            </li>
+            <li className="vm-activity-sep" aria-hidden="true" />
+            {PLAN_PRESETS.map((preset) => {
+              const selected = isCustom && currentPlan.label === preset.label;
+              return (
+                <li key={preset.id} role="option" aria-selected={selected}>
+                  <button
+                    type="button"
+                    className={`vm-activity-option ${selected ? 'is-selected' : ''}`}
+                    onClick={() => selectOption({ ...preset, mode: 'custom' })}
+                  >
+                    <span>{preset.label}</span>
+                    {selected && <Check size={14} className="vm-activity-check" aria-hidden="true" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

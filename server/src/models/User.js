@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { ALLOWED_INTERESTS, BUDGET_OPTIONS } = require('../constants/interests');
+const { ALLOWED_INTERESTS, BUDGET_OPTIONS, ALLOWED_AVATARS } = require('../constants/interests');
 
 // GeoJSON Point sub-schema. Kept optional (no default `type`) so users who have not
 // set a home address yet do not trigger MongoDB 2dsphere errors on empty coordinates.
@@ -53,6 +53,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       select: false,
+    },
+    avatar: {
+      type: String,
+      enum: ['', ...ALLOWED_AVATARS],
+      default: '',
     },
     home: {
       addressText: {

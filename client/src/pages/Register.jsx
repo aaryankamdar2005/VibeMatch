@@ -3,13 +3,16 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Button, Input, RoutesMark } from '../components/ui';
+import AvatarPicker from '../components/AvatarPicker';
 import ErrorBanner from '../components/ErrorBanner';
+import HeroRoutes from '../components/HeroRoutes';
 
 export default function Register() {
   const { user, register } = useAuth();
   const navigate = useNavigate();
 
   const [name, setName] = useState('');
+  const [avatar, setAvatar] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -34,7 +37,7 @@ export default function Register() {
 
     setSubmitting(true);
     try {
-      await register({ name: name.trim(), email: email.trim(), password });
+      await register({ name: name.trim(), email: email.trim(), password, avatar });
       navigate('/app/profile', { replace: true });
     } catch (err) {
       setError(err);
@@ -47,12 +50,12 @@ export default function Register() {
     <div className="vm-auth-layout">
       <main className="vm-auth-main">
         <div className="vm-auth-form-wrap">
-          <Link to="/" className="vm-auth-mobile-brand">
-            <RoutesMark size={32} />
+          <Link to="/" className="vm-auth-brand">
+            <RoutesMark size={26} />
             <span className="vm-wordmark">Vibe Match</span>
           </Link>
 
-          <h1 className="vm-auth-title">Create your account</h1>
+          <h1 className="vm-auth-title">Create account</h1>
           <p className="vm-help" style={{ marginBottom: 'var(--space-5)' }}>
             Add your home area and interests right after signing up.
           </p>
@@ -71,6 +74,8 @@ export default function Register() {
               autoComplete="name"
               required
             />
+
+            <AvatarPicker value={avatar} onChange={setAvatar} label="Pick an avatar" />
 
             <Input
               id="register-email"
@@ -124,12 +129,9 @@ export default function Register() {
         </div>
       </main>
 
-      <aside className="vm-auth-brand-panel" aria-hidden="true">
-        <RoutesMark
-          size={92}
-          colors={['#FFFFFF', '#E3F3F3', '#FFFFFF']}
-          meetColor="var(--meet)"
-        />
+      <aside className="vm-auth-map-panel" aria-hidden="true">
+        <HeroRoutes staticMode showLabels={false} className="vm-auth-map-bg" />
+        <div className="vm-auth-map-scrim" />
         <p className="vm-auth-brand-copy">
           Plan meetups people don&apos;t dread travelling to.
         </p>

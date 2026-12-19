@@ -141,7 +141,7 @@ export default function Friends() {
           {friends.map((friend, idx) => (
             <li key={friend._id} className="vm-list-row">
               <div className="vm-row-left">
-                <Avatar name={friend.name} colorIndex={idx} />
+                <Avatar name={friend.name} avatar={friend.avatar} colorIndex={idx} />
                 <div className="vm-row-meta">
                   <div className="vm-row-title">{friend.name}</div>
                   <div className="vm-help">

@@ -8,7 +8,7 @@ import { useToast } from '../context/ToastContext';
 import AppLayout from '../components/layout/AppLayout';
 import EventCard from '../components/EventCard';
 import ErrorBanner from '../components/ErrorBanner';
-import { Button, EmptyState, ErrorState, Input, Modal, SkeletonCard } from '../components/ui';
+import { Button, EmptyState, ErrorState, Input, Modal, SkeletonRow } from '../components/ui';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -19,6 +19,7 @@ export default function Dashboard() {
   const [friendCount, setFriendCount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
+  const [filter, setFilter] = useState('all');
 
   const [showModal, setShowModal] = useState(false);
   const [title, setTitle] = useState('');
@@ -60,6 +61,13 @@ export default function Dashboard() {
     (ev) => ev.scheduledFor && new Date(ev.scheduledFor).getTime() < mountTime
   );
 
+  const visibleEvents =
+    filter === 'upcoming'
+      ? upcomingEvents
+      : filter === 'past'
+        ? pastEvents
+        : [...upcomingEvents, ...pastEvents];
+
   async function handleCreate(e) {
     e.preventDefault();
     setCreateError(null);
@@ -90,7 +98,12 @@ export default function Dashboard() {
   return (
     <AppLayout breadcrumb="Dashboard">
       <div className="vm-page-header">
-        <h1 className="vm-page-title">Your events</h1>
+        <div>
+          <h1 className="vm-page-title">Your events</h1>
+          <p className="vm-help" style={{ marginTop: 'var(--space-1)' }}>
+            Open an event to manage participants or find a fair meeting spot.
+          </p>
+        </div>
         <Button
           variant="primary"
           icon={<Plus size={16} />}
@@ -136,10 +149,12 @@ export default function Dashboard() {
       )}
 
       {loading ? (
-        <div className="vm-cards-grid">
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
+        <div className="vm-events-index">
+          <div className="vm-events-index-body" style={{ padding: 'var(--space-4)' }}>
+            <SkeletonRow />
+            <SkeletonRow />
+            <SkeletonRow />
+          </div>
         </div>
       ) : loadError ? (
         <ErrorState
@@ -158,33 +173,55 @@ export default function Dashboard() {
           }
         />
       ) : (
-        <div className="vm-events-groups">
-          {upcomingEvents.length > 0 && (
-            <section aria-labelledby="upcoming-heading">
-              <h2 id="upcoming-heading" className="vm-group-heading">
-                Upcoming
-              </h2>
-              <div className="vm-cards-grid">
-                {upcomingEvents.map((ev) => (
-                  <EventCard key={ev._id} event={ev} />
-                ))}
-              </div>
-            </section>
-          )}
+        <section className="vm-events-index" aria-label="Events list">
+          <div className="vm-events-index-header">
+            <div className="vm-events-index-title-group">
+              <h2 className="vm-events-index-heading">Events</h2>
+              <span className="vm-events-count-pill vm-tabular">{visibleEvents.length}</span>
+            </div>
 
-          {pastEvents.length > 0 && (
-            <section aria-labelledby="past-heading">
-              <h2 id="past-heading" className="vm-group-heading">
-                Past
-              </h2>
-              <div className="vm-cards-grid">
-                {pastEvents.map((ev) => (
-                  <EventCard key={ev._id} event={ev} />
-                ))}
-              </div>
-            </section>
+            <div className="vm-index-tabs" role="tablist" aria-label="Filter events">
+              {[
+                { key: 'all', label: 'All', count: events.length },
+                { key: 'upcoming', label: 'Upcoming', count: upcomingEvents.length },
+                { key: 'past', label: 'Past', count: pastEvents.length },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === tab.key}
+                  className={`vm-index-tab ${filter === tab.key ? 'is-active' : ''}`}
+                  onClick={() => setFilter(tab.key)}
+                >
+                  <span>{tab.label}</span>
+                  <span className="vm-index-tab-count vm-tabular">{tab.count}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="vm-events-index-cols" aria-hidden="true">
+            <span>#</span>
+            <span>Event</span>
+            <span>Status</span>
+            <span>Meeting place</span>
+            <span>People</span>
+            <span />
+          </div>
+
+          {visibleEvents.length === 0 ? (
+            <div className="vm-events-index-empty">
+              No {filter} events yet.
+            </div>
+          ) : (
+            <div className="vm-events-index-list">
+              {visibleEvents.map((ev, idx) => (
+                <EventCard key={ev._id} event={ev} index={idx} />
+              ))}
+            </div>
           )}
-        </div>
+        </section>
       )}
 
       <Modal

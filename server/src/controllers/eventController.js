@@ -68,6 +68,7 @@ async function createEvent(req, res) {
   const organizerParticipant = {
     user: organizer._id,
     name: organizer.name,
+    avatar: organizer.avatar || '',
     addressText: organizer.home?.addressText || '',
     location: organizer.home?.location || undefined,
     interests: organizer.interests || [],
@@ -104,8 +105,9 @@ async function getEvent(req, res) {
 }
 
 async function updateEvent(req, res) {
+  const mutatesDetails = req.body.title !== undefined || req.body.scheduledFor !== undefined;
   const event = await loadAuthorizedEvent(req.params.id, req.user._id, {
-    requireOrganizer: true,
+    requireOrganizer: mutatesDetails,
   });
 
   if (req.body.title !== undefined) event.title = req.body.title;
@@ -155,7 +157,7 @@ async function addParticipant(req, res) {
       throw new AppError(409, 'This friend is already part of the event');
     }
 
-    const friend = await User.findById(userId).select('name interests');
+    const friend = await User.findById(userId).select('name avatar interests');
     if (!friend) {
       throw new AppError(404, 'Friend user not found');
     }
@@ -164,6 +166,7 @@ async function addParticipant(req, res) {
     event.participants.push({
       user: friend._id,
       name: friend.name,
+      avatar: friend.avatar || '',
       addressText: '',
       location: undefined,
       interests: friend.interests || [],
@@ -228,6 +231,9 @@ async function confirmParticipation(req, res) {
   }
 
   participant.status = 'confirmed';
+  if (req.user.avatar) {
+    participant.avatar = req.user.avatar;
+  }
 
   // Override location if provided; otherwise default to existing or user's saved home location
   if (req.body.location && req.body.addressText) {
@@ -264,7 +270,7 @@ async function getEventResults(req, res) {
 
 async function searchEventVenues(req, res) {
   const event = await loadAuthorizedEvent(req.params.id, req.user._id, {
-    requireOrganizer: true,
+    requireOrganizer: false,
   });
 
   const updated = await runEventSearch(event, req.user.budget);

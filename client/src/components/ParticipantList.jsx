@@ -210,7 +210,7 @@ export default function ParticipantList({
           return (
             <li key={p._id} className="vm-person-row">
               <div className="vm-person-left">
-                <Avatar name={p.name} colorIndex={idx} size="md" />
+                <Avatar name={p.name} avatar={p.avatar} colorIndex={idx} size="md" />
                 <div className="vm-person-meta">
                   <div className="vm-person-name-row">
                     <span className="vm-person-name">

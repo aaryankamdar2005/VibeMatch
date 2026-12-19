@@ -62,6 +62,18 @@ const ACTIVITY_KEYWORDS = {
 
 const ALLOWED_INTERESTS = Object.keys(INTEREST_OSM_TAGS);
 const BUDGET_OPTIONS = ['low', 'medium', 'high'];
+const ALLOWED_AVATARS = [
+  'fox',
+  'cat',
+  'panda',
+  'owl',
+  'astro',
+  'robot',
+  'ghost',
+  'bear',
+  'frog',
+  'wolf',
+];
 
 module.exports = {
   INTEREST_OSM_TAGS,
@@ -69,4 +81,5 @@ module.exports = {
   ACTIVITY_KEYWORDS,
   ALLOWED_INTERESTS,
   BUDGET_OPTIONS,
+  ALLOWED_AVATARS,
 };

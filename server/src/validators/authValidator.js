@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { ALLOWED_AVATARS } = require('../constants/interests');
 
 const registerSchema = {
   body: z.object({
@@ -16,6 +17,7 @@ const registerSchema = {
       .string({ required_error: 'Password is required' })
       .min(8, 'Password must be at least 8 characters')
       .max(128, 'Password must be at most 128 characters'),
+    avatar: z.enum(['', ...ALLOWED_AVATARS]).optional(),
   }),
 };
 

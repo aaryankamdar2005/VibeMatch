@@ -1,48 +1,68 @@
 :root {
-  /* Colour: neutrals (cool, not cream) */
-  --bg:            #F3F6F7;
-  --surface:       #FFFFFF;
-  --surface-sunk:  #EAF0F2;
-  --border:        #D9E1E6;
-  --ink:           #12263A;
-  --ink-muted:     #5B6B7B;
+  color-scheme: dark;
 
-  /* Colour: brand */
-  --primary:       #0B7A7C;
-  --primary-hover: #096567;
-  --primary-soft:  #E3F3F3;
-  --meet:          #F5B700;
-  --meet-ink:      #12263A;
+  /* Surfaces */
+  --bg:           #0B0E13;
+  --bg-raised:    #10151D;
+  --glass:        rgba(16, 21, 30, 0.66);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --glass-blur:   blur(18px) saturate(135%);
+  --surface-2:    #151B25;
+  --border:       #262E3B;
+  --border-input: #5B6778;
+  --map-line:     #161D28;
+  --map-river:    rgba(19, 50, 74, 0.60);
+  --backdrop:     rgba(5, 7, 10, 0.70);
+  --vignette:     rgba(11, 14, 19, 0.60);
 
-  /* Colour: feedback */
-  --danger: #B42318;  --danger-soft: #FDECEA;
-  --success: #1B7F4B; --success-soft: #E6F4EC;
-  --warning: #8A5A00; --warning-soft: #FFF4D6;
+  /* Text (all >= 4.5:1 on --bg and --bg-raised) */
+  --text:         #FFFFFF;
+  --text-2:       #C3CAD4;
+  --text-muted:   #A9B3C0;
+  --text-subtle:  #8A95A4;
 
-  /* Participant "route" colours (>= 4.5:1 against white for initials) */
-  --route-1: #2459D6; --route-2: #C8431D; --route-3: #2E7D32; --route-4: #7B3FC4;
-  --route-5: #B85C00; --route-6: #C2185B; --route-7: #00789A; --route-8: #7A4B2A;
+  /* Accent (orange) */
+  --accent:       #FF5A1F;
+  --accent-hover: #FF7340;
+  --accent-ink:   #0B0E13;
+  --accent-soft:  rgba(255, 90, 31, 0.12);
+  --accent-line:  rgba(255, 90, 31, 0.60);
+
+  /* Feedback */
+  --danger:       #FF7A7A;  --danger-soft:  rgba(255, 122, 122, 0.12);
+  --success:      #3DDC97;  --success-soft: rgba(61, 220, 151, 0.12);
+  --warning:      #FFC857;  --warning-soft: rgba(255, 200, 87, 0.12);
+  --info:         #6EA8FF;  --info-soft:    rgba(110, 168, 255, 0.12);
+
+  /* Participant identity colours (orange reserved for meeting point) */
+  --p-1: #6EA8FF; --p-2: #4FD1A5; --p-3: #B38CFF; --p-4: #F2C14E;
+  --p-5: #FF7DA8; --p-6: #5BC8F5; --p-7: #C7E55B; --p-8: #E8EAEE;
 
   /* Type */
-  --font-display: "Bricolage Grotesque Variable", "Segoe UI", system-ui, sans-serif;
-  --font-body:    "Figtree Variable", "Segoe UI", system-ui, sans-serif;
-
-  /* Type scale (1.2 ratio) */
-  --text-xs: 0.8125rem;  --text-sm: 0.9rem;   --text-md: 1rem;
-  --text-lg: 1.2rem;     --text-xl: 1.5rem;   --text-2xl: 1.9rem;
-  --text-3xl: 2.6rem;    --text-hero: clamp(2.4rem, 5.5vw, 4rem);
+  --font: "Hanken Grotesk Variable", "Segoe UI", system-ui, sans-serif;
+  --text-xs:   0.75rem;
+  --text-sm:   0.875rem;
+  --text-md:   1rem;
+  --text-lg:   1.125rem;
+  --text-xl:   1.375rem;
+  --text-2xl:  2rem;
+  --text-score: 1.625rem;
+  --text-hero: clamp(2.75rem, 6vw, 4.75rem);
 
   /* Spacing (4px base) */
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
   --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 72px;
 
-  /* Radii: deliberately different by role */
-  --radius-control: 8px;
-  --radius-panel:   12px;
+  /* Radii: smooth and rounded */
+  --radius-control: 10px;
+  --radius-panel:   16px;
+  --radius-modal:   20px;
   --radius-pill:    999px;
 
-  /* Elevation: flat by default, shadow only for floating layers */
-  --shadow-float: 0 8px 24px rgba(18, 38, 58, 0.14);
+  /* Elevation */
+  --shadow-float: 0 20px 52px rgba(0, 0, 0, 0.48);
 
-  --focus-ring: 0 0 0 3px rgba(11, 122, 124, 0.35);
+  /* Focus */
+  --focus: 2px solid #FF8A5C;
 }

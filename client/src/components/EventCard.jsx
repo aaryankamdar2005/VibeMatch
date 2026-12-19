@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
+import { ChevronRight, MapPin } from 'lucide-react';
 import { AvatarStack, StatusPill } from './ui';
 
-export default function EventCard({ event }) {
+export default function EventCard({ event, index = 0 }) {
   const dateLabel = event.scheduledFor
     ? new Date(event.scheduledFor).toLocaleString(undefined, {
         weekday: 'short',
@@ -10,10 +11,14 @@ export default function EventCard({ event }) {
         hour: 'numeric',
         minute: '2-digit',
       })
-    : 'No date yet';
+    : 'No date set';
+
+  const participants = event.participants || [];
+  const isDone = event.status === 'done';
+  const hasCustomPlan = event.plan?.mode === 'custom' && Boolean(event.plan?.label);
 
   const winner =
-    event.status === 'done' && event.results?.candidates?.length
+    isDone && event.results?.candidates?.length
       ? event.results.candidates.find((c) => c.ref === event.results.winnerRef) ||
         event.results.candidates[0]
       : null;
@@ -23,28 +28,45 @@ export default function EventCard({ event }) {
       ? Math.max(1, Math.round(Math.max(...winner.travelSeconds) / 60))
       : null;
 
+  const indexLabel = String(index + 1).padStart(2, '0');
+
   return (
-    <Link to={`/app/events/${event._id}`} className="vm-card vm-event-card">
-      <div className="vm-event-card-top">
-        <h3 className="vm-event-card-title">{event.title}</h3>
+    <Link to={`/app/events/${event._id}`} className="vm-event-index-row">
+      <span className="vm-event-idx vm-tabular">{indexLabel}</span>
+
+      <div className="vm-event-col-main">
+        <div className="vm-event-row-title-line">
+          <span className="vm-event-row-title vm-truncate">{event.title}</span>
+          {hasCustomPlan && <span className="vm-plan-tag">{event.plan.label}</span>}
+        </div>
+        <span className="vm-event-row-sub vm-tabular">{dateLabel}</span>
+      </div>
+
+      <div className="vm-event-col-status">
         <StatusPill status={event.status} />
       </div>
 
-      <div className="vm-help">{dateLabel}</div>
+      <div className="vm-event-col-venue">
+        {winner ? (
+          <div className="vm-event-venue-cell">
+            <MapPin size={13} className="vm-winner-pin-icon" aria-hidden="true" />
+            <span className="vm-event-winner-name vm-truncate">{winner.name}</span>
+            {longestMins !== null && (
+              <span className="vm-event-winner-time vm-tabular">· {longestMins} min</span>
+            )}
+          </div>
+        ) : (
+          <span className="vm-event-row-sub">No place selected yet</span>
+        )}
+      </div>
 
-      {winner && (
-        <div className="vm-event-winner-line">
-          <span className="vm-meet-dot" aria-hidden="true" />
-          <span>
-            {winner.name}
-            {longestMins !== null ? ` · ${longestMins} min longest trip` : ''}
-          </span>
-        </div>
-      )}
+      <div className="vm-event-col-people">
+        <AvatarStack participants={participants} maxVisible={4} />
+        <span className="vm-event-people-count vm-tabular">{participants.length}</span>
+      </div>
 
-      <div className="vm-event-card-bottom">
-        <AvatarStack participants={event.participants || []} />
-        <span className="vm-help">{(event.participants || []).length} people</span>
+      <div className="vm-event-col-arrow" aria-hidden="true">
+        <ChevronRight size={16} className="vm-event-open-icon" />
       </div>
     </Link>
   );

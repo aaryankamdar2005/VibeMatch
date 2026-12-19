@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, LogOut, UserRound } from 'lucide-react';
+import { ChevronDown, LogOut, PanelLeftOpen, UserRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Avatar, RoutesMark } from '../ui';
 
-export default function Topbar({ breadcrumb }) {
+export default function Topbar({ breadcrumb, sidebarHidden = false, onToggleSidebar }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -37,12 +37,28 @@ export default function Topbar({ breadcrumb }) {
   return (
     <header className="vm-topbar">
       <div className="vm-topbar-left">
+        {sidebarHidden && onToggleSidebar && (
+          <button
+            type="button"
+            className="vm-icon-btn vm-topbar-sidebar-toggle"
+            onClick={onToggleSidebar}
+            title="Show navigation sidebar"
+            aria-label="Show navigation sidebar"
+          >
+            <PanelLeftOpen size={17} aria-hidden="true" />
+          </button>
+        )}
         <Link to="/app" className="vm-topbar-mobile-brand" aria-label="Vibe Match dashboard">
-          <RoutesMark size={26} />
+          <RoutesMark size={24} />
           <span className="vm-wordmark">Vibe Match</span>
         </Link>
+        {sidebarHidden && (
+          <Link to="/app" className="vm-topbar-desktop-brand" aria-label="Vibe Match dashboard">
+            <RoutesMark size={22} />
+          </Link>
+        )}
         <div className="vm-breadcrumb" aria-label="Breadcrumb">
-          {breadcrumb}
+          <span className="vm-breadcrumb-current">{breadcrumb}</span>
         </div>
       </div>
 
@@ -54,7 +70,7 @@ export default function Topbar({ breadcrumb }) {
           aria-haspopup="menu"
           onClick={() => setMenuOpen((prev) => !prev)}
         >
-          <Avatar name={user?.name || ''} colorIndex={0} size="sm" />
+          <Avatar name={user?.name || ''} avatar={user?.avatar} colorIndex={0} size="sm" />
           <ChevronDown size={15} aria-hidden="true" />
         </button>
 

@@ -19,13 +19,13 @@ export const INTEREST_OPTIONS = [
 export const PLAN_PRESETS = [
   {
     id: 'mystery_rooms',
-    label: 'Mystery rooms hangout',
+    label: 'Mystery rooms',
     summary: 'Escape rooms & puzzle adventures near the middle.',
     interests: ['mystery_rooms'],
   },
   {
     id: 'turf',
-    label: 'Turf football / cricket',
+    label: 'Turf / cricket',
     summary: 'Sports turfs, pitches, and sports centres.',
     interests: ['turf'],
   },
@@ -53,6 +53,18 @@ export const PLAN_PRESETS = [
     summary: 'Quick bites, bakeries, and ice cream.',
     interests: ['street_food', 'dessert'],
   },
+  {
+    id: 'movies',
+    label: 'Movies',
+    summary: 'Cinemas and theatres.',
+    interests: ['movies'],
+  },
+  {
+    id: 'dinner',
+    label: 'Dinner',
+    summary: 'Restaurants and hangout dining.',
+    interests: ['food'],
+  },
 ];
 
 export const BUDGET_OPTIONS = [
@@ -61,16 +73,15 @@ export const BUDGET_OPTIONS = [
   { value: 'high', label: 'High' },
 ];
 
-// Matches --route-1 through --route-8 in tokens.css for SVG/Leaflet attributes
 export const ROUTE_COLORS = [
-  '#2459D6',
-  '#C8431D',
-  '#2E7D32',
-  '#7B3FC4',
-  '#B85C00',
-  '#C2185B',
-  '#00789A',
-  '#7A4B2A',
+  'var(--p-1)',
+  'var(--p-2)',
+  'var(--p-3)',
+  'var(--p-4)',
+  'var(--p-5)',
+  'var(--p-6)',
+  'var(--p-7)',
+  'var(--p-8)',
 ];
 
 export function getRouteColor(index) {

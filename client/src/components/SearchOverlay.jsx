@@ -14,16 +14,16 @@ export default function SearchOverlay({ stage, caption, onSkip }) {
   const percent = STAGE_PROGRESS[stage] || 20;
 
   return (
-    <div className="vm-search-status-bar" role="status" aria-live="polite">
-      <div className="vm-search-status-top">
+    <div className="vm-search-bar-wrap" role="status" aria-live="polite">
+      <div className="vm-search-pill">
         <span className="vm-search-caption">{caption}</span>
-        <Button variant="ghost" size="md" className="vm-skip-btn" onClick={onSkip}>
-          Skip
-        </Button>
+        <div className="vm-progress-track" aria-hidden="true">
+          <div className="vm-progress-fill" style={{ width: `${percent}%` }} />
+        </div>
       </div>
-      <div className="vm-progress-track" aria-hidden="true">
-        <div className="vm-progress-fill" style={{ width: `${percent}%` }} />
-      </div>
+      <Button variant="ghost" size="md" className="vm-skip-btn" onClick={onSkip}>
+        Skip
+      </Button>
     </div>
   );
 }

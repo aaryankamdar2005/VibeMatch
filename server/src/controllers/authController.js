@@ -23,7 +23,7 @@ function sanitizeUser(userDoc) {
 }
 
 async function register(req, res) {
-  const { name, email, password } = req.body;
+  const { name, email, password, avatar } = req.body;
 
   const existing = await User.findOne({ email }).lean();
   if (existing) {
@@ -35,6 +35,7 @@ async function register(req, res) {
     name,
     email,
     passwordHash,
+    avatar: avatar || '',
   });
 
   const token = signToken(user._id);

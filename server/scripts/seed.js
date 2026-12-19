@@ -1,8 +1,18 @@
 const bcrypt = require('bcryptjs');
 const { env, validateServerEnv } = require('../src/config/env');
 const { connectDB, disconnectDB } = require('../src/config/db');
+const { ALLOWED_AVATARS } = require('../src/constants/interests');
 const User = require('../src/models/User');
 const Event = require('../src/models/Event');
+
+function shuffle(list) {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 const CITY_PRESETS = {
   bengaluru: [
@@ -395,11 +405,13 @@ async function runSeed() {
   }
 
   const passwordHash = await bcrypt.hash('DemoPass123!', 10);
+  const avatarPool = shuffle(ALLOWED_AVATARS);
 
   const createdUsers = await User.insertMany(
-    preset.map((u) => ({
+    preset.map((u, idx) => ({
       name: u.name,
       email: u.email,
+      avatar: avatarPool[idx % avatarPool.length],
       passwordHash,
       home: {
         addressText: u.addressText,
@@ -433,6 +445,7 @@ async function runSeed() {
       {
         user: u1._id,
         name: u1.name,
+        avatar: u1.avatar,
         addressText: u1.home.addressText,
         location: u1.home.location,
         interests: u1.interests,
@@ -441,6 +454,7 @@ async function runSeed() {
       {
         user: u2._id,
         name: u2.name,
+        avatar: u2.avatar,
         addressText: u2.home.addressText,
         location: u2.home.location,
         interests: u2.interests,
@@ -449,6 +463,7 @@ async function runSeed() {
       {
         user: u3._id,
         name: u3.name,
+        avatar: u3.avatar,
         addressText: '',
         interests: u3.interests,
         status: 'invited',
@@ -456,6 +471,7 @@ async function runSeed() {
       {
         user: null,
         name: 'Sam (Guest)',
+        avatar: avatarPool[createdUsers.length % avatarPool.length],
         addressText: preset[3].addressText,
         location: { type: 'Point', coordinates: preset[3].coordinates },
         interests: ['coffee', 'food'],

@@ -1,5 +1,5 @@
 const { z } = require('zod');
-const { ALLOWED_INTERESTS, BUDGET_OPTIONS } = require('../constants/interests');
+const { ALLOWED_INTERESTS, BUDGET_OPTIONS, ALLOWED_AVATARS } = require('../constants/interests');
 const { objectIdSchema } = require('../middleware/validate');
 
 const geoPointSchema = z.object({
@@ -15,6 +15,7 @@ const updateProfileSchema = {
   body: z
     .object({
       name: z.string().trim().min(1, 'Name cannot be empty').max(40, 'Name must be at most 40 characters').optional(),
+      avatar: z.enum(['', ...ALLOWED_AVATARS]).optional(),
       home: z
         .object({
           addressText: z.string().trim().min(1, 'Address text is required').max(200),

@@ -26,9 +26,10 @@
 
 ## 3. Design
 
-- **Concept (the transit map):** Each participant has a distinct route colour (`--route-1`..`--route-8`), converging on a single marigold meeting point (`--meet`, reserved exclusively for the meeting point, winner pin, and score badge).
-- **Design tokens & typography:** Centralized in `client/src/styles/tokens.css` with self-hosted **Bricolage Grotesque Variable** (headings/numbers) and **Figtree Variable** (body text) via Fontsource, flat bordered panels, and `--shadow-float` reserved for floating layers (modals, dropdowns, map results panel).
-- **Accessibility & responsiveness:** Visible labels linked via `aria-describedby`, keyboard-accessible address autocomplete (`role="listbox"`), focus-trapped modals, `prefers-reduced-motion` support on SVG and Leaflet animations, and responsive layouts down to `360px` with a bottom mobile tab bar.
+- **Concept (cinematic route map):** A night-first dark canvas (`#0B0E13` background, `#10151D` raised surfaces, `#FF5A1F` signal-orange accent) where routes from up to 8 participants (`--p-1`..`--p-8`) converge onto a glowing meeting point.
+- **Design tokens & typography:** Centralized in `client/src/styles/tokens.css` with self-hosted **Hanken Grotesk Variable** (`@fontsource-variable/hanken-grotesk`), tabular numerals on scores and travel minutes, `6px`/`8px`/`10px`/`999px` radii, hairline borders, and `--glass` / `--shadow-float` reserved for floating layers (landing results card, modals, dropdowns, workspace results drawer).
+- **Dark map technique & markers:** OpenStreetMap tiles are darkened via a non-intrusive CSS `.leaflet-tile-pane` filter (`invert(100%) hue-rotate(180deg) brightness(0.62) contrast(1.15) saturate(0.35)`) while keeping Leaflet `divIcon` participant rings, candidate dots, top-5 badges, winner glow markers, and `.vm-map-vignette` crisp and uninverted, with full OpenStreetMap attribution preserved in the Leaflet attribution control.
+- **Accessibility & responsiveness:** Dark-mode contrast >= 4.5:1 for text and >= 3:1 (`--border-input`) for interactive borders, visible `--focus` ring with 2px offset, accessible `aria-label` names on map markers paired with the participant list, `prefers-reduced-motion` support across hero/search/shimmer animations, and responsive layouts down to `360px` with a bottom mobile tab bar and event results sheet.
 
 ---
 

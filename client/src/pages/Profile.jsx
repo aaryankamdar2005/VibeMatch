@@ -5,6 +5,7 @@ import { useToast } from '../context/ToastContext';
 import { BUDGET_OPTIONS } from '../constants/interests';
 import AppLayout from '../components/layout/AppLayout';
 import AddressInput from '../components/AddressInput';
+import AvatarPicker from '../components/AvatarPicker';
 import InterestPicker from '../components/InterestPicker';
 import ErrorBanner from '../components/ErrorBanner';
 import { Button, Input } from '../components/ui';
@@ -14,12 +15,14 @@ export default function Profile() {
   const { showToast } = useToast();
 
   const initialName = user?.name || '';
+  const initialAvatar = user?.avatar || '';
   const initialHome =
     user?.home?.location?.coordinates?.length === 2 ? user.home : null;
   const initialInterests = useMemo(() => user?.interests || [], [user?.interests]);
   const initialBudget = user?.budget || 'medium';
 
   const [name, setName] = useState(initialName);
+  const [avatar, setAvatar] = useState(initialAvatar);
   const [home, setHome] = useState(initialHome);
   const [interests, setInterests] = useState(initialInterests);
   const [budget, setBudget] = useState(initialBudget);
@@ -28,6 +31,7 @@ export default function Profile() {
 
   const isDirty = useMemo(() => {
     const nameChanged = name.trim() !== initialName.trim();
+    const avatarChanged = avatar !== initialAvatar;
     const budgetChanged = budget !== initialBudget;
     const interestsChanged =
       [...interests].sort().join(',') !== [...initialInterests].sort().join(',');
@@ -36,8 +40,8 @@ export default function Profile() {
       JSON.stringify(home?.location?.coordinates || null) !==
         JSON.stringify(initialHome?.location?.coordinates || null);
 
-    return nameChanged || budgetChanged || interestsChanged || homeChanged;
-  }, [name, budget, interests, home, initialName, initialBudget, initialInterests, initialHome]);
+    return nameChanged || avatarChanged || budgetChanged || interestsChanged || homeChanged;
+  }, [name, avatar, budget, interests, home, initialName, initialAvatar, initialBudget, initialInterests, initialHome]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -50,6 +54,7 @@ export default function Profile() {
 
     const payload = {
       name: name.trim(),
+      avatar,
       interests,
       budget,
     };
@@ -94,6 +99,7 @@ export default function Profile() {
               onChange={(e) => setName(e.target.value)}
               required
             />
+            <AvatarPicker value={avatar} onChange={setAvatar} label="Avatar" />
           </div>
         </section>
 

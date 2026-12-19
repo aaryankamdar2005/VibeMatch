@@ -44,6 +44,10 @@ const participantSchema = new mongoose.Schema({
     minlength: 1,
     maxlength: 40,
   },
+  avatar: {
+    type: String,
+    default: '',
+  },
   addressText: {
     type: String,
     trim: true,

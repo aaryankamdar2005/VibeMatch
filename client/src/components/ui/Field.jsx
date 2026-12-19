@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { AlertCircle } from 'lucide-react';
 
 function FieldShell({ id, label, helper, error, rightSlot = null, children }) {
   const helperId = helper ? `${id}-help` : undefined;
@@ -23,7 +24,8 @@ function FieldShell({ id, label, helper, error, rightSlot = null, children }) {
       )}
       {error && (
         <p id={errorId} className="vm-field-error" role="alert">
-          {error}
+          <AlertCircle size={13} aria-hidden="true" />
+          <span>{error}</span>
         </p>
       )}
     </div>

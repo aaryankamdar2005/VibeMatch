@@ -1,26 +1,54 @@
-import { useEffect, useMemo } from 'react';
+import { Fragment, useEffect, useMemo } from 'react';
 import L from 'leaflet';
 import { Circle, MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet';
+import { getAvatarSvgString } from '../constants/avatars';
 import { getRouteColor } from '../constants/interests';
 import { getInitials } from './ui';
 
-function createParticipantIcon(name, color) {
-  const initials = getInitials(name);
+function escapeHtml(text = '') {
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function createParticipantIcon(name, color, avatar = '') {
+  const artwork = avatar ? getAvatarSvgString(avatar, 30) : null;
+  const inner = artwork || escapeHtml(getInitials(name));
+  const cls = artwork ? 'vm-map-participant has-artwork' : 'vm-map-participant';
   return L.divIcon({
     className: '',
-    html: `<div class="vm-map-participant" style="background:${color}" aria-label="${name}">${initials}</div>`,
-    iconSize: [32, 32],
-    iconAnchor: [16, 16],
+    html: `<div class="${cls}" style="border-color:${color}" aria-label="${escapeHtml(name)}">${inner}</div>`,
+    iconSize: [34, 34],
+    iconAnchor: [17, 17],
   });
 }
 
-function createCandidateIcon(rank, name, isWinner, isSelected, isDimmed) {
+function createCandidateIcon(rank, name, isWinner, isTopFive, isSelected, isDimmed) {
   if (isWinner) {
     return L.divIcon({
       className: '',
-      html: `<div class="vm-map-winner" aria-label="Winner: ${name}">★</div>`,
-      iconSize: [36, 36],
-      iconAnchor: [18, 18],
+      html: `
+        <div class="vm-map-winner-wrap" aria-label="Winner: ${escapeHtml(name)}">
+          <span class="vm-map-winner-glow"></span>
+          <span class="vm-map-winner-ring"></span>
+          <span class="vm-map-winner-dot"></span>
+          <span class="vm-map-winner-chip">${escapeHtml(name)}</span>
+        </div>
+      `,
+      iconSize: [56, 56],
+      iconAnchor: [28, 28],
+    });
+  }
+
+  if (isTopFive && !isDimmed) {
+    const cls = ['vm-map-rank-dot', isSelected ? 'is-selected' : ''].filter(Boolean).join(' ');
+    return L.divIcon({
+      className: '',
+      html: `<div class="${cls}" aria-label="#${rank} ${escapeHtml(name)}">${rank}</div>`,
+      iconSize: [22, 22],
+      iconAnchor: [11, 11],
     });
   }
 
@@ -34,9 +62,9 @@ function createCandidateIcon(rank, name, isWinner, isSelected, isDimmed) {
 
   return L.divIcon({
     className: '',
-    html: `<div class="${cls}" aria-label="#${rank} ${name}"></div>`,
-    iconSize: isSelected ? [16, 16] : [10, 10],
-    iconAnchor: isSelected ? [8, 8] : [5, 5],
+    html: `<div class="${cls}" aria-label="#${rank} ${escapeHtml(name)}"></div>`,
+    iconSize: [8, 8],
+    iconAnchor: [4, 4],
   });
 }
 
@@ -44,8 +72,8 @@ function createCenterIcon() {
   return L.divIcon({
     className: '',
     html: '<div class="vm-map-center-ring" aria-hidden="true"></div>',
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
+    iconSize: [10, 10],
+    iconAnchor: [5, 5],
   });
 }
 
@@ -53,8 +81,21 @@ function MapViewportController({ points, focusedVenue }) {
   const map = useMap();
 
   useEffect(() => {
+    const container = map.getContainer();
     const timer = setTimeout(() => map.invalidateSize(), 150);
-    return () => clearTimeout(timer);
+
+    let observer;
+    if (typeof ResizeObserver !== 'undefined' && container) {
+      observer = new ResizeObserver(() => {
+        map.invalidateSize({ animate: false });
+      });
+      observer.observe(container);
+    }
+
+    return () => {
+      clearTimeout(timer);
+      if (observer) observer.disconnect();
+    };
   }, [map, points.length]);
 
   useEffect(() => {
@@ -90,6 +131,7 @@ export default function MapView({
           return {
             id: p._id,
             name: p.name,
+            avatar: p.avatar || '',
             addressText: p.addressText,
             lat,
             lng,
@@ -133,7 +175,7 @@ export default function MapView({
 
   const defaultCenter = locatedParticipants[0]
     ? [locatedParticipants[0].lat, locatedParticipants[0].lng]
-    : [12.9716, 77.5946];
+    : [19.0596, 72.8305];
 
   const showCenter = Boolean(
     results?.center && (!isAnimating || animationState.stage !== 'participants')
@@ -147,115 +189,138 @@ export default function MapView({
   const activeRouteTargetRef = selectedVenueRef || winnerRef;
 
   return (
-    <MapContainer
-      center={defaultCenter}
-      zoom={12}
-      style={{ width: '100%', height: '100%', minHeight: '100%' }}
-    >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+    <div className="vm-map-host">
+      <MapContainer
+        center={defaultCenter}
+        zoom={12}
+        style={{ width: '100%', height: '100%', minHeight: '100%' }}
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
 
-      <MapViewportController points={fitPoints} focusedVenue={focusedVenue} />
+        <MapViewportController points={fitPoints} focusedVenue={focusedVenue} />
 
-      {showCenter && activeRadius > 0 && (
-        <>
-          <Circle
-            center={[results.center.lat, results.center.lng]}
-            radius={activeRadius}
-            pathOptions={{
-              color: '#0B7A7C',
-              fillColor: '#0B7A7C',
-              fillOpacity: 0.06,
-              weight: 1.5,
-            }}
-          />
-          <Marker
-            position={[results.center.lat, results.center.lng]}
-            icon={createCenterIcon()}
-            interactive={false}
-          />
-        </>
-      )}
-
-      {visibleParticipants.map((p) => (
-        <Marker
-          key={p.id}
-          position={[p.lat, p.lng]}
-          icon={createParticipantIcon(p.name, p.color)}
-          title={p.name}
-          alt={p.name}
-        >
-          <Popup>
-            <strong>{p.name}</strong>
-            <div>{p.addressText}</div>
-          </Popup>
-        </Marker>
-      ))}
-
-      {results &&
-        (!isAnimating || animationState.stage === 'sweep' || animationState.stage === 'done') &&
-        locatedParticipants.map((p) => {
-          const targetList =
-            isAnimating && animationState.stage === 'sweep'
-              ? candidates.slice(0, animationState.sweepCount)
-              : candidates.filter((c) => c.ref === activeRouteTargetRef);
-
-          return targetList.map((venue) => (
-            <Polyline
-              key={`${p.id}-${venue.ref}`}
-              positions={[
-                [p.lat, p.lng],
-                [venue.lat, venue.lng],
-              ]}
+        {showCenter && activeRadius > 0 && (
+          <>
+            <Circle
+              center={[results.center.lat, results.center.lng]}
+              radius={activeRadius}
               pathOptions={{
-                color: p.color,
-                weight: venue.ref === activeRouteTargetRef ? 3 : 2,
-                lineCap: 'round',
-                opacity: venue.ref === activeRouteTargetRef ? 0.88 : 0.42,
-                className: isAnimating ? 'vm-sweep-line' : '',
+                color: 'var(--border-input)',
+                fillColor: 'var(--text)',
+                fillOpacity: 0.03,
+                weight: 1,
               }}
             />
-          ));
-        })}
+            <Marker
+              position={[results.center.lat, results.center.lng]}
+              icon={createCenterIcon()}
+              interactive={false}
+            />
+          </>
+        )}
 
-      {visibleCandidates.map((venue, idx) => {
-        const isWinner = venue.ref === winnerRef;
-        const isSelected = venue.ref === selectedVenueRef;
-        const isDimmed =
-          isAnimating && animationState.dimmedRefs?.includes(venue.ref);
-
-        return (
+        {visibleParticipants.map((p) => (
           <Marker
-            key={venue.ref}
-            position={[venue.lat, venue.lng]}
-            icon={createCandidateIcon(idx + 1, venue.name, isWinner, isSelected, isDimmed)}
-            title={venue.name}
-            alt={venue.name}
-            eventHandlers={
-              onSelectVenue
-                ? {
-                    click: () => onSelectVenue(venue.ref),
-                  }
-                : undefined
-            }
+            key={p.id}
+            position={[p.lat, p.lng]}
+            icon={createParticipantIcon(p.name, p.color, p.avatar)}
+            title={p.name}
+            alt={p.name}
           >
             <Popup>
-              <strong>{venue.name}</strong>
-              <div>Score: {venue.score}/100</div>
-              {venue.reasons?.[0] && <div>{venue.reasons[0]}</div>}
-              {venue.osmUrl && (
-                <div>
-                  <a href={venue.osmUrl} target="_blank" rel="noreferrer">
-                    Open in OpenStreetMap
-                  </a>
-                </div>
-              )}
+              <strong>{p.name}</strong>
+              <div>{p.addressText}</div>
             </Popup>
           </Marker>
-        );
-      })}
-    </MapContainer>
+        ))}
+
+        {results &&
+          (!isAnimating || animationState.stage === 'sweep' || animationState.stage === 'done') &&
+          locatedParticipants.map((p) => {
+            const targetList =
+              isAnimating && animationState.stage === 'sweep'
+                ? candidates.slice(0, animationState.sweepCount)
+                : candidates.filter((c) => c.ref === activeRouteTargetRef);
+
+            return targetList.map((venue) => {
+              const isActiveLine = !isAnimating && venue.ref === activeRouteTargetRef;
+              const lineColor = isActiveLine ? 'var(--accent)' : p.color;
+
+              return (
+                <Fragment key={`${p.id}-${venue.ref}`}>
+                  <Polyline
+                    positions={[
+                      [p.lat, p.lng],
+                      [venue.lat, venue.lng],
+                    ]}
+                    pathOptions={{
+                      color: lineColor,
+                      weight: 10,
+                      lineCap: 'round',
+                      opacity: isActiveLine ? 0.14 : 0.12,
+                      interactive: false,
+                    }}
+                  />
+                  <Polyline
+                    positions={[
+                      [p.lat, p.lng],
+                      [venue.lat, venue.lng],
+                    ]}
+                    pathOptions={{
+                      color: lineColor,
+                      weight: isActiveLine ? 2.5 : 2,
+                      lineCap: 'round',
+                      opacity: isActiveLine ? 0.95 : 0.75,
+                      className: isAnimating ? 'vm-sweep-line' : '',
+                    }}
+                  />
+                </Fragment>
+              );
+            });
+          })}
+
+        {visibleCandidates.map((venue, idx) => {
+          const isWinner = venue.ref === winnerRef;
+          const isTopFive = idx < 5 && (!isAnimating || animationState.stage === 'done');
+          const isSelected = venue.ref === selectedVenueRef;
+          const isDimmed =
+            isAnimating && animationState.dimmedRefs?.includes(venue.ref);
+
+          return (
+            <Marker
+              key={venue.ref}
+              position={[venue.lat, venue.lng]}
+              icon={createCandidateIcon(idx + 1, venue.name, isWinner, isTopFive, isSelected, isDimmed)}
+              title={venue.name}
+              alt={venue.name}
+              eventHandlers={
+                onSelectVenue
+                  ? {
+                      click: () => onSelectVenue(venue.ref),
+                    }
+                  : undefined
+              }
+            >
+              <Popup>
+                <strong>{venue.name}</strong>
+                <div>Score: {venue.score}/100</div>
+                {venue.reasons?.[0] && <div>{venue.reasons[0]}</div>}
+                {venue.osmUrl && (
+                  <div>
+                    <a href={venue.osmUrl} target="_blank" rel="noreferrer">
+                      Open in OpenStreetMap
+                    </a>
+                  </div>
+                )}
+              </Popup>
+            </Marker>
+          );
+        })}
+      </MapContainer>
+      <div className="vm-map-vignette" aria-hidden="true" />
+    </div>
   );
 }

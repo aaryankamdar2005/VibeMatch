@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Check, ChevronDown, ChevronUp, Pencil, Trash2, X } from 'lucide-react';
+import {
+  Calendar,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  List,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Pencil,
+  Trash2,
+  X,
+} from 'lucide-react';
 import {
   addParticipant,
   confirmParticipation,
@@ -36,6 +47,7 @@ export default function EventPage() {
   const [busy, setBusy] = useState(false);
   const [searching, setSearching] = useState(false);
   const [selectedVenueRef, setSelectedVenueRef] = useState(null);
+  const [showPanel, setShowPanel] = useState(true);
   const [showResults, setShowResults] = useState(true);
   const [mobileSheetExpanded, setMobileSheetExpanded] = useState(false);
   const [actionError, setActionError] = useState(null);
@@ -203,7 +215,8 @@ export default function EventPage() {
       }
       fullBleed
     >
-      <div className="vm-event-workspace">
+      <div className={`vm-event-workspace ${showPanel ? '' : 'is-panel-hidden'}`}>
+        {showPanel && (
         <section className="vm-event-panel" aria-label="Event details and people">
           <div className="vm-event-panel-scroll">
             <div className="vm-event-head">
@@ -215,7 +228,7 @@ export default function EventPage() {
                   <input
                     id="edit-event-title"
                     type="text"
-                    className="vm-input"
+                    className="vm-input vm-input-compact"
                     maxLength={80}
                     value={draftTitle}
                     onChange={(e) => setDraftTitle(e.target.value)}
@@ -236,54 +249,72 @@ export default function EventPage() {
               ) : (
                 <div className="vm-event-title-row">
                   <h1 className="vm-event-title">{event.title}</h1>
-                  {isOrganizer && (
-                    <div className="vm-event-title-actions">
-                      <button
-                        type="button"
-                        className="vm-icon-btn"
-                        aria-label="Edit event title"
-                        onClick={() => {
-                          setDraftTitle(event.title);
-                          setEditingTitle(true);
-                        }}
-                      >
-                        <Pencil size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        className="vm-icon-btn vm-icon-danger"
-                        aria-label="Delete event"
-                        onClick={() => setDeleteConfirmOpen(true)}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  )}
+                  <div className="vm-event-title-actions">
+                    {isOrganizer && (
+                      <>
+                        <button
+                          type="button"
+                          className="vm-icon-btn"
+                          title="Edit event title"
+                          aria-label="Edit event title"
+                          onClick={() => {
+                            setDraftTitle(event.title);
+                            setEditingTitle(true);
+                          }}
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="vm-icon-btn vm-icon-danger"
+                          title="Delete event"
+                          aria-label="Delete event"
+                          onClick={() => setDeleteConfirmOpen(true)}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      className="vm-icon-btn vm-event-panel-hide-btn"
+                      title="Hide event panel"
+                      aria-label="Hide event panel"
+                      onClick={() => setShowPanel(false)}
+                    >
+                      <PanelLeftClose size={16} />
+                    </button>
+                  </div>
                 </div>
               )}
 
               {event.scheduledFor && (
-                <div className="vm-help">
-                  {new Date(event.scheduledFor).toLocaleString(undefined, {
-                    weekday: 'short',
-                    day: 'numeric',
-                    month: 'short',
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}
+                <div className="vm-event-meta-line vm-tabular">
+                  <Calendar size={13} aria-hidden="true" />
+                  <span>
+                    {new Date(event.scheduledFor).toLocaleString(undefined, {
+                      weekday: 'short',
+                      day: 'numeric',
+                      month: 'short',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                  </span>
                 </div>
               )}
             </div>
 
             <ErrorBanner error={actionError} onDismiss={() => setActionError(null)} />
 
+            <div className="vm-panel-divider" />
+
             <PlanAssistant
-              eventId={event._id}
               currentPlan={event.plan}
-              isOrganizer={isOrganizer}
               busy={busy}
               onApplyPlan={(plan) => runAction(() => updateEvent(event._id, { plan }))}
             />
+
+            <div className="vm-panel-divider" />
 
             <ParticipantList
               event={event}
@@ -308,35 +339,42 @@ export default function EventPage() {
             />
           </div>
 
-          {isOrganizer ? (
-            <div className="vm-event-panel-sticky">
-              {!canSearch && (
-                <p className="vm-help" style={{ marginBottom: 'var(--space-2)' }}>
-                  {searchDisabledReason}
-                </p>
-              )}
-              <Button
-                variant="primary"
-                size="lg"
-                className="vm-btn-full"
-                disabled={!canSearch || busy}
-                loading={searching}
-                onClick={handleFindPlace}
-              >
-                Find a place
-              </Button>
-            </div>
-          ) : (
-            <div className="vm-event-panel-sticky">
-              <p className="vm-help">
-                Only the organiser can run Find a place. Once they search, the results will appear
-                here.
+          <div className="vm-event-panel-sticky">
+            {!canSearch && (
+              <p className="vm-help" style={{ marginBottom: 'var(--space-2)' }}>
+                {searchDisabledReason}
               </p>
-            </div>
-          )}
+            )}
+            <Button
+              variant="primary"
+              size="lg"
+              className="vm-btn-full"
+              disabled={!canSearch || busy}
+              loading={searching}
+              onClick={handleFindPlace}
+            >
+              Find a place
+            </Button>
+          </div>
         </section>
+        )}
 
         <section className="vm-event-map-pane" aria-label="Event map">
+          {!showPanel && (
+            <button
+              type="button"
+              className="vm-map-float-toggle is-left"
+              onClick={() => setShowPanel(true)}
+              aria-label="Show event panel"
+            >
+              <PanelLeftOpen size={15} aria-hidden="true" />
+              <span>{event.title}</span>
+              <span className="vm-float-count vm-tabular">
+                {(event.participants || []).length}
+              </span>
+            </button>
+          )}
+
           <SearchOverlay
             stage={animState.stage}
             caption={animState.caption}
@@ -356,15 +394,16 @@ export default function EventPage() {
               className={`vm-results-panel ${mobileSheetExpanded ? 'is-expanded' : ''}`}
               aria-label="Ranked venues"
             >
+              <div className="vm-sheet-handle" aria-hidden="true" />
               <div className="vm-results-header">
                 <div>
                   <div className="vm-results-heading">
-                    {candidates.length > 0 ? `Top matches (${candidates.length})` : 'No venues found'}
+                    {candidates.length > 0 ? 'Top matches' : 'No venues found'}
                   </div>
-                  <div className="vm-help">
+                  <div className="vm-help vm-tabular">
                     {event.results.routingSource === 'estimated'
-                      ? 'Estimated times (OSRM unavailable)'
-                      : 'Real driving times'}
+                      ? `${candidates.length} places · Estimated times`
+                      : `${candidates.length} ranked places`}
                   </div>
                 </div>
 
@@ -380,6 +419,7 @@ export default function EventPage() {
                   <button
                     type="button"
                     className="vm-icon-btn"
+                    title="Hide results"
                     onClick={() => setShowResults(false)}
                     aria-label="Hide results"
                   >
@@ -395,13 +435,13 @@ export default function EventPage() {
                   onClick={() => setMobileSheetExpanded(true)}
                 >
                   <span>{winner.name}</span>
-                  <span className="vm-score-badge">{winner.score}</span>
+                  <span className="vm-tabular">{winner.score}</span>
                 </button>
               )}
 
               <div className="vm-results-body">
                 {candidates.length === 0 ? (
-                  <p className="vm-help" style={{ margin: 0 }}>
+                  <p className="vm-help" style={{ margin: 0, padding: 'var(--space-4)' }}>
                     No venues matched those interests nearby. Try adding different interests and
                     search again.
                   </p>
@@ -413,6 +453,7 @@ export default function EventPage() {
                       rank={idx + 1}
                       isWinner={venue.ref === event.results.winnerRef}
                       isSelected={venue.ref === selectedVenueRef}
+                      routingSource={event.results.routingSource}
                       participants={locatedConfirmed}
                       onFocus={setSelectedVenueRef}
                     />
@@ -423,14 +464,15 @@ export default function EventPage() {
           )}
 
           {resultsReady && !showResults && (
-            <Button
-              variant="primary"
-              size="md"
-              className="vm-show-results-btn"
+            <button
+              type="button"
+              className="vm-map-float-toggle is-right"
               onClick={() => setShowResults(true)}
             >
-              Show results ({candidates.length})
-            </Button>
+              <List size={15} aria-hidden="true" />
+              <span>Matches</span>
+              <span className="vm-float-count vm-tabular">{candidates.length}</span>
+            </button>
           )}
         </section>
       </div>

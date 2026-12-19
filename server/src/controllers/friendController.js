@@ -10,6 +10,7 @@ function formatFriendSummary(userDoc) {
     _id: userDoc._id,
     name: userDoc.name,
     email: userDoc.email,
+    avatar: userDoc.avatar || '',
     addressText: userDoc.home?.addressText || '',
   };
 }
@@ -18,7 +19,7 @@ async function listFriends(req, res) {
   const current = await User.findById(req.user._id)
     .populate({
       path: 'friends',
-      select: 'name email home.addressText',
+      select: 'name email avatar home.addressText',
     })
     .lean();
 
@@ -33,7 +34,7 @@ async function addFriend(req, res) {
     throw new AppError(400, 'You cannot add yourself as a friend');
   }
 
-  const target = await User.findOne({ email }).select('name email home.addressText friends');
+  const target = await User.findOne({ email }).select('name email avatar home.addressText friends');
   if (!target) {
     throw new AppError(404, 'No user found with that email');
   }

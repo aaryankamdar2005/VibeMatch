@@ -1,24 +1,13 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
-import AppLayout from './components/layout/AppLayout';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Friends from './pages/Friends';
 import Profile from './pages/Profile';
+import EventPage from './pages/EventPage';
 import NotFound from './pages/NotFound';
-
-function Placeholder({ title }) {
-  return (
-    <AppLayout title={title}>
-      <div className="card">
-        <h2>{title}</h2>
-        <p className="help-text">Page coming in the next sub-step.</p>
-      </div>
-    </AppLayout>
-  );
-}
 
 export default function App() {
   return (
@@ -55,7 +44,7 @@ export default function App() {
             path="/events/:id"
             element={
               <ProtectedRoute>
-                <Placeholder title="Event" />
+                <EventPage />
               </ProtectedRoute>
             }
           />

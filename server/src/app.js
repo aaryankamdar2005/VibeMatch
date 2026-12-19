@@ -8,6 +8,7 @@ const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const friendRoutes = require('./routes/friendRoutes');
 const geocodeRoutes = require('./routes/geocodeRoutes');
+const eventRoutes = require('./routes/eventRoutes');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -56,6 +57,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/friends', friendRoutes);
 app.use('/api/geocode', geocodeRoutes);
+app.use('/api/events', eventRoutes);
 
 // 404 and central error handling must be registered after all routes
 app.use(notFound);

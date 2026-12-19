@@ -112,12 +112,16 @@ npm run lint
 
 ## 7. Screenshots & Demo
 
-> **[ADD LIVE APP SCREENSHOTS & DEMO VIDEO LINK BEFORE FINAL SUBMISSION]**
-> - Landing page (with live animated Mumbai map backdrop)
-> - Dashboard (indexed Events container)
-> - Event workspace (avatars, dark Activity dropdown, collapsible sidebars, ranked results)
-> - Profile (avatar picker, address autocomplete, interests)
-> - Short demo video link: `<URL>`
+### Landing Page (Live Animated Mumbai Map Hero)
+![Landing page](docs/screenshots/landing-hero.jpg)
+
+### Dashboard (Indexed Events Container)
+![Dashboard events index](docs/screenshots/dashboard-events.jpg)
+
+### Event Workspace (Avatars, Dark Activity Dropdown & Ranked Results)
+![Event workspace with ranked results](docs/screenshots/event-workspace.jpg)
+
+- **Short demo video link:** `<add URL if recorded>`
 
 ---
 

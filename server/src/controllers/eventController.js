@@ -1,6 +1,7 @@
 const Event = require('../models/Event');
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
+const { runEventSearch } = require('../services/searchService');
 
 const MAX_PARTICIPANTS = 8;
 
@@ -254,6 +255,20 @@ async function getEventResults(req, res) {
   res.status(200).json({ results: event.results });
 }
 
+async function searchEventVenues(req, res) {
+  const event = await loadAuthorizedEvent(req.params.id, req.user._id, {
+    requireOrganizer: true,
+  });
+
+  const updated = await runEventSearch(event, req.user.budget);
+  const serialized = serializeEvent(updated);
+
+  res.status(200).json({
+    event: serialized,
+    results: serialized.results,
+  });
+}
+
 module.exports = {
   loadAuthorizedEvent,
   serializeEvent,
@@ -266,4 +281,5 @@ module.exports = {
   removeParticipant,
   confirmParticipation,
   getEventResults,
+  searchEventVenues,
 };

@@ -20,6 +20,7 @@ const {
   removeParticipant,
   confirmParticipation,
   getEventResults,
+  searchEventVenues,
 } = require('../controllers/eventController');
 
 const router = express.Router();
@@ -40,6 +41,7 @@ router.delete(
   asyncHandler(removeParticipant)
 );
 
+router.post('/:id/search', validate(eventIdParamSchema), asyncHandler(searchEventVenues));
 router.get('/:id/results', validate(eventIdParamSchema), asyncHandler(getEventResults));
 
 module.exports = router;

@@ -15,7 +15,7 @@ const env = {
   JWT_SECRET: process.env.JWT_SECRET || (NODE_ENV === 'test' ? 'test-jwt-secret-key-at-least-32-chars' : ''),
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   CLIENT_ORIGIN: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
-  NOMINATIM_USER_AGENT: process.env.NOMINATIM_USER_AGENT || 'VibeMatch/1.0 (contact@example.com)',
+  NOMINATIM_USER_AGENT: process.env.NOMINATIM_USER_AGENT || 'VibeMatchApp/1.0',
   OVERPASS_URL: process.env.OVERPASS_URL || 'https://overpass-api.de/api/interpreter',
   OSRM_BASE_URL: process.env.OSRM_BASE_URL || 'https://router.project-osrm.org',
   SEED_CITY: process.env.SEED_CITY || 'Bengaluru',

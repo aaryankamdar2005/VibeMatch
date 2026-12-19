@@ -81,7 +81,7 @@ export default function MapView({
     [participants]
   );
 
-  const candidates = results?.candidates || [];
+  const candidates = useMemo(() => results?.candidates || [], [results]);
   const winnerRef = results?.winnerRef;
 
   const isAnimating = Boolean(animationState && animationState.stage !== 'idle' && animationState.stage !== 'done');

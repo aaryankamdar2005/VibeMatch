@@ -35,7 +35,7 @@ export async function request(path, { method = 'GET', body, auth = true } = {}) 
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-  } catch (err) {
+  } catch {
     throw new ApiError('Unable to reach server. Check your connection.', 0);
   }
 

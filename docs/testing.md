@@ -1,3 +1,35 @@
-# Testing Checklist & Results
+# Testing Summary & Manual Checklist
 
-> Manual test checklist and automated test summary. To be completed in Phase 10.
+## Automated Tests
+
+### Backend (`server/`: `npm test`)
+Executed via Jest + Supertest + `mongodb-memory-server` (external Nominatim/Overpass/OSRM calls mocked):
+- **Suites:** `8 passed, 8 total`
+- **Tests:** `26 passed, 26 total`
+  - Unit: `geo.test.js`, `centerService.test.js`, `overpassService.test.js`, `scoringService.test.js`
+  - Integration: `auth.test.js`, `friends.test.js`, `events.test.js`, `search.test.js`
+
+### Frontend (`client/`: `npm test`, `npm run build`, `npm run lint`)
+- **Vitest + React Testing Library:** `2 passed, 2 total`
+  - `InterestPicker.test.jsx` (chip toggling & max-8 disable enforcement)
+  - `useSearchAnimation.test.js` (reducer stage transitions through `done`)
+- **Vite production build (`npm run build`):** Passed
+- **Oxlint (`npm run lint`):** `0 errors` (`5` minor React Compiler/Fast-Refresh lint warnings)
+
+---
+
+## Manual End-to-End Checklist (Run with MongoDB Atlas configured)
+
+Fill in **PASS / FAIL** and any bugs found when running the full app locally (`server` + `client`):
+
+- [ ] Register two accounts (`Account A`, `Account B`) and verify `passwordHash` never appears in Network responses
+- [ ] Set home address (via `AddressInput` autocomplete), interests, and budget on `Profile` for both accounts
+- [ ] Add `Account B` as a friend from `Account A` -> confirm mutual friendship and verify `/api/friends` returns `addressText` only (no coordinates)
+- [ ] Create an event as `Account A`, add `Account B` (friend) and 1 guest
+- [ ] Verify while `Account B` is `invited`, their location is hidden on `Account A`'s event view
+- [ ] Log in as `Account B`, confirm participation (with location override), and verify coordinates appear on the map
+- [ ] Run **Find place to meet** with 2 and 4 participants -> watch the ~5.4s animated search and click **Skip** on a repeat run
+- [ ] Cross-check the winning venue on OpenStreetMap (`Open in OpenStreetMap ↗`) to confirm it is genuinely central and matches group interests
+- [ ] Verify too-spread-out group (`>60 km`) shows the `422` error banner cleanly
+- [ ] Verify invalid/expired token redirects to `/login`
+- [ ] Verify non-participant `Account C` receives `403` when accessing `Account A`'s event

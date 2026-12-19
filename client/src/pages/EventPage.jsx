@@ -16,6 +16,7 @@ import { useToast } from '../context/ToastContext';
 import { useSearchAnimation } from '../hooks/useSearchAnimation';
 import AppLayout from '../components/layout/AppLayout';
 import ParticipantList from '../components/ParticipantList';
+import PlanAssistant from '../components/PlanAssistant';
 import MapView from '../components/MapView';
 import VenueCard from '../components/VenueCard';
 import SearchOverlay from '../components/SearchOverlay';
@@ -105,14 +106,17 @@ export default function EventPage() {
   const locatedConfirmed = (event.participants || []).filter(
     (p) => p.status === 'confirmed' && p.location?.coordinates?.length === 2
   );
-  const hasAnyInterests = locatedConfirmed.some((p) => (p.interests || []).length > 0);
+  const hasCustomPlan =
+    event.plan?.mode === 'custom' && (event.plan.interests || []).length > 0;
+  const hasAnyInterests =
+    hasCustomPlan || locatedConfirmed.some((p) => (p.interests || []).length > 0);
   const canSearch = locatedConfirmed.length >= 2 && hasAnyInterests;
 
   let searchDisabledReason = '';
   if (locatedConfirmed.length < 2) {
     searchDisabledReason = 'Add one more confirmed person with a location.';
   } else if (!hasAnyInterests) {
-    searchDisabledReason = 'Pick at least one interest on confirmed people first.';
+    searchDisabledReason = 'Pick a meetup plan above or add interests on confirmed people.';
   }
 
   async function runAction(fn) {
@@ -272,6 +276,14 @@ export default function EventPage() {
             </div>
 
             <ErrorBanner error={actionError} onDismiss={() => setActionError(null)} />
+
+            <PlanAssistant
+              eventId={event._id}
+              currentPlan={event.plan}
+              isOrganizer={isOrganizer}
+              busy={busy}
+              onApplyPlan={(plan) => runAction(() => updateEvent(event._id, { plan }))}
+            />
 
             <ParticipantList
               event={event}

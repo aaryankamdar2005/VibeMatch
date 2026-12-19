@@ -32,6 +32,21 @@ const eventIdParamSchema = {
   }),
 };
 
+const planSchema = z
+  .object({
+    mode: z.enum(['profiles', 'custom']),
+    label: z.string().trim().max(80).default(''),
+    interests: z
+      .array(z.enum(ALLOWED_INTERESTS))
+      .max(8)
+      .default([])
+      .transform((list) => [...new Set(list)]),
+  })
+  .refine(
+    (p) => p.mode === 'profiles' || p.interests.length > 0,
+    { message: 'Pick at least one activity when using a custom plan' }
+  );
+
 const updateEventSchema = {
   params: z.object({
     id: objectIdSchema,
@@ -40,10 +55,28 @@ const updateEventSchema = {
     .object({
       title: z.string().trim().min(1, 'Title cannot be empty').max(80).optional(),
       scheduledFor: scheduledForSchema,
+      plan: planSchema.optional(),
     })
-    .refine((data) => data.title !== undefined || data.scheduledFor !== undefined, {
-      message: 'Provide title or scheduledFor to update',
-    }),
+    .refine(
+      (data) =>
+        data.title !== undefined || data.scheduledFor !== undefined || data.plan !== undefined,
+      {
+        message: 'Provide title, scheduledFor, or plan to update',
+      }
+    ),
+};
+
+const planChatSchema = {
+  params: z.object({
+    id: objectIdSchema,
+  }),
+  body: z.object({
+    message: z
+      .string({ required_error: 'Message is required' })
+      .trim()
+      .min(1, 'Tell the planner what you want to do')
+      .max(240, 'Keep your plan request under 240 characters'),
+  }),
 };
 
 const addFriendParticipantBody = z.object({
@@ -101,6 +134,7 @@ module.exports = {
   createEventSchema,
   eventIdParamSchema,
   updateEventSchema,
+  planChatSchema,
   addParticipantSchema,
   removeParticipantSchema,
   confirmMeSchema,

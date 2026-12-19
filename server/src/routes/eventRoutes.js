@@ -6,6 +6,7 @@ const {
   createEventSchema,
   eventIdParamSchema,
   updateEventSchema,
+  planChatSchema,
   addParticipantSchema,
   removeParticipantSchema,
   confirmMeSchema,
@@ -21,6 +22,7 @@ const {
   confirmParticipation,
   getEventResults,
   searchEventVenues,
+  planChat,
 } = require('../controllers/eventController');
 
 const router = express.Router();
@@ -41,6 +43,7 @@ router.delete(
   asyncHandler(removeParticipant)
 );
 
+router.post('/:id/plan-chat', validate(planChatSchema), asyncHandler(planChat));
 router.post('/:id/search', validate(eventIdParamSchema), asyncHandler(searchEventVenues));
 router.get('/:id/results', validate(eventIdParamSchema), asyncHandler(getEventResults));
 

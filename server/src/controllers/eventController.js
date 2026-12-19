@@ -2,6 +2,7 @@ const Event = require('../models/Event');
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const { runEventSearch } = require('../services/searchService');
+const { suggestPlanFromMessage } = require('../services/planAssistantService');
 
 const MAX_PARTICIPANTS = 8;
 
@@ -109,6 +110,12 @@ async function updateEvent(req, res) {
 
   if (req.body.title !== undefined) event.title = req.body.title;
   if (req.body.scheduledFor !== undefined) event.scheduledFor = req.body.scheduledFor;
+  if (req.body.plan !== undefined) {
+    event.plan = req.body.plan;
+    if (event.status === 'done' || event.status === 'failed') {
+      event.status = 'draft';
+    }
+  }
 
   await event.save();
   res.status(200).json({ event: serializeEvent(event) });
@@ -269,6 +276,12 @@ async function searchEventVenues(req, res) {
   });
 }
 
+async function planChat(req, res) {
+  await loadAuthorizedEvent(req.params.id, req.user._id);
+  const suggestion = suggestPlanFromMessage(req.body.message);
+  res.status(200).json(suggestion);
+}
+
 module.exports = {
   loadAuthorizedEvent,
   serializeEvent,
@@ -282,4 +295,5 @@ module.exports = {
   confirmParticipation,
   getEventResults,
   searchEventVenues,
+  planChat,
 };

@@ -50,15 +50,23 @@ async function runEventSearch(event, organizerBudget = null) {
     );
   }
 
-  // Gather union of all confirmed participants' interests
-  const unionInterests = [
-    ...new Set(locatedParticipants.flatMap((p) => p.interests || [])),
-  ];
+  const useCustomPlan =
+    event.plan?.mode === 'custom' &&
+    Array.isArray(event.plan.interests) &&
+    event.plan.interests.length > 0;
+
+  const effectiveParticipants = useCustomPlan
+    ? locatedParticipants.map((p) => ({ ...p, interests: event.plan.interests }))
+    : locatedParticipants;
+
+  const unionInterests = useCustomPlan
+    ? [...new Set(event.plan.interests)]
+    : [...new Set(locatedParticipants.flatMap((p) => p.interests || []))];
 
   if (unionInterests.length === 0) {
     throw new AppError(
       422,
-      'Participants need at least one interest selected so we can match venues'
+      'Pick a custom plan or select at least one interest on confirmed participants before searching'
     );
   }
 
@@ -100,9 +108,10 @@ async function runEventSearch(event, organizerBudget = null) {
       // 8. Score and rank candidates
       candidates = scoreCandidates({
         candidates: shortlist,
-        participants: locatedParticipants,
+        participants: effectiveParticipants,
         durations: routing.durations,
         groupBudget: organizerBudget,
+        planLabel: useCustomPlan ? event.plan.label || 'Custom plan' : '',
       });
     }
 

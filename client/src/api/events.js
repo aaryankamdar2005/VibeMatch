@@ -35,3 +35,7 @@ export function confirmParticipation(eventId, payload = {}) {
 export function searchEventVenues(eventId) {
   return request(`/events/${eventId}/search`, { method: 'POST' });
 }
+
+export function sendPlanChat(eventId, message) {
+  return request(`/events/${eventId}/plan-chat`, { method: 'POST', body: { message } });
+}

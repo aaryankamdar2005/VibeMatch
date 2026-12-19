@@ -4,12 +4,15 @@ import {
   Dices,
   Dumbbell,
   Film,
+  Flag,
   Gamepad2,
   IceCreamCone,
+  KeyRound,
   Palette,
   Sandwich,
   Sparkles,
   Trees,
+  Trophy,
   Utensils,
   Wine,
 } from 'lucide-react';
@@ -29,6 +32,9 @@ const ICON_MAP = {
   Dices,
   Dumbbell,
   Gamepad2,
+  KeyRound,
+  Trophy,
+  Flag,
 };
 
 export default function InterestPicker({

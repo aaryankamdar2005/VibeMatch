@@ -38,31 +38,35 @@ function computeBudgetBonus(categories, groupBudget) {
 /**
  * Generate plain-English explanations for why a venue ranked where it did.
  */
-function buildReasons({ participants, matched, travelSeconds, confidence }) {
+function buildReasons({ participants, matched, travelSeconds, confidence, planLabel = '' }) {
   const reasons = [];
   const totalParticipants = participants.length;
   const coveredCount = matched.filter((m) => m.length > 0).length;
 
-  if (coveredCount === totalParticipants) {
+  if (planLabel) {
+    reasons.push(`Matches event plan: ${planLabel}`);
+  } else if (coveredCount === totalParticipants) {
     reasons.push(`Matches interests for all ${totalParticipants} participants`);
   } else {
     reasons.push(`Matches interests for ${coveredCount} of ${totalParticipants} people`);
   }
 
-  // Highlight any shared interest liked by 2+ participants
-  const interestToNames = new Map();
-  participants.forEach((p, idx) => {
-    for (const interest of matched[idx]) {
-      if (!interestToNames.has(interest)) interestToNames.set(interest, []);
-      interestToNames.get(interest).push(p.name.split(' ')[0]);
-    }
-  });
+  // Highlight any shared interest liked by 2+ participants when scoring by profile interests
+  if (!planLabel) {
+    const interestToNames = new Map();
+    participants.forEach((p, idx) => {
+      for (const interest of matched[idx]) {
+        if (!interestToNames.has(interest)) interestToNames.set(interest, []);
+        interestToNames.get(interest).push(p.name.split(' ')[0]);
+      }
+    });
 
-  for (const [interest, names] of interestToNames.entries()) {
-    const label = interest.replace(/_/g, ' ');
-    if (names.length >= 2) {
-      reasons.push(`${names.slice(0, 2).join(' and ')} both like ${label}`);
-      break;
+    for (const [interest, names] of interestToNames.entries()) {
+      const label = interest.replace(/_/g, ' ');
+      if (names.length >= 2) {
+        reasons.push(`${names.slice(0, 2).join(' and ')} both like ${label}`);
+        break;
+      }
     }
   }
 
@@ -91,7 +95,7 @@ function buildReasons({ participants, matched, travelSeconds, confidence }) {
  * Score a single candidate venue against the group's interests and travel durations.
  * Returns null if coverage === 0 (matches nobody's interests).
  */
-function scoreCandidate({ venue, participants, travelSeconds, groupBudget = null }) {
+function scoreCandidate({ venue, participants, travelSeconds, groupBudget = null, planLabel = '' }) {
   const n = participants.length;
   if (n === 0) return null;
 
@@ -141,6 +145,7 @@ function scoreCandidate({ venue, participants, travelSeconds, groupBudget = null
       matched,
       travelSeconds,
       confidence: venue.confidence || 0,
+      planLabel,
     }),
     confidence: venue.confidence || 0,
     osmUrl: venue.osmUrl,
@@ -151,12 +156,12 @@ function scoreCandidate({ venue, participants, travelSeconds, groupBudget = null
  * Score and deterministically sort all shortlisted candidates.
  * Tie-breakers: higher score -> higher coverage -> lower max travel time -> higher confidence -> ref.
  */
-function scoreCandidates({ candidates, participants, durations, groupBudget = null }) {
+function scoreCandidates({ candidates, participants, durations, groupBudget = null, planLabel = '' }) {
   const scored = [];
 
   candidates.forEach((venue, cIdx) => {
     const travelSeconds = participants.map((_, pIdx) => durations[pIdx][cIdx]);
-    const result = scoreCandidate({ venue, participants, travelSeconds, groupBudget });
+    const result = scoreCandidate({ venue, participants, travelSeconds, groupBudget, planLabel });
     if (result) {
       scored.push(result);
     }

@@ -107,6 +107,29 @@ const eventSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    plan: {
+      mode: {
+        type: String,
+        enum: ['profiles', 'custom'],
+        default: 'profiles',
+      },
+      label: {
+        type: String,
+        trim: true,
+        maxlength: 80,
+        default: '',
+      },
+      interests: {
+        type: [String],
+        default: [],
+        validate: {
+          validator(list) {
+            return list.length <= 8 && list.every((item) => ALLOWED_INTERESTS.includes(item));
+          },
+          message: 'One or more plan interests are not supported',
+        },
+      },
+    },
     participants: {
       type: [participantSchema],
       default: [],

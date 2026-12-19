@@ -1,5 +1,9 @@
 const { env } = require('../config/env');
-const { INTEREST_OSM_TAGS } = require('../constants/interests');
+const {
+  ACTIVITY_KEYWORDS,
+  INTEREST_OSM_TAGS,
+  NICHE_ACTIVITY_KEYS,
+} = require('../constants/interests');
 const {
   MAX_RADIUS_METERS,
   MIN_VENUES,
@@ -107,7 +111,7 @@ function parseOverpassElements(elements) {
   return venues;
 }
 
-async function fetchNominatimFallbackVenues({ center, radiusMeters, tags }) {
+async function fetchNominatimFallbackVenues({ center, radiusMeters, tags, interests = [] }) {
   const dLat = radiusMeters / 111320;
   const dLng = radiusMeters / (111320 * Math.max(0.1, Math.cos((center.lat * Math.PI) / 180)));
   const viewbox = [
@@ -120,11 +124,27 @@ async function fetchNominatimFallbackVenues({ center, radiusMeters, tags }) {
   const seenRefs = new Set();
   const venues = [];
 
-  for (const { key, value } of tags.slice(0, 5)) {
+  // Build query targets: OSM [key=value] tags plus optional keyword queries for niche venues like turfs/escape rooms
+  const queries = tags.slice(0, 5).map(({ key, value }) => ({
+    q: `[${key}=${value}]`,
+    category: `${key}=${value}`,
+  }));
+
+  for (const interest of interests) {
+    const kw = ACTIVITY_KEYWORDS[interest];
+    if (kw) {
+      queries.push({
+        q: kw.keyword,
+        category: `${kw.tag.key}=${kw.tag.value}`,
+      });
+    }
+  }
+
+  for (const entry of queries) {
     const runFetch = async () => {
       const url = new URL(NOMINATIM_POI_URL);
       url.searchParams.set('format', 'jsonv2');
-      url.searchParams.set('q', `[${key}=${value}]`);
+      url.searchParams.set('q', entry.q);
       url.searchParams.set('viewbox', viewbox);
       url.searchParams.set('bounded', '1');
       url.searchParams.set('extratags', '1');
@@ -165,7 +185,7 @@ async function fetchNominatimFallbackVenues({ center, radiusMeters, tags }) {
         name,
         lat,
         lng,
-        categories: [`${key}=${value}`],
+        categories: [entry.category],
         tags: extra,
         confidence: computeConfidence(extra),
         osmUrl: `https://www.openstreetmap.org/${item.osm_type}/${item.osm_id}`,
@@ -176,9 +196,8 @@ async function fetchNominatimFallbackVenues({ center, radiusMeters, tags }) {
   return venues;
 }
 
-async function fetchOverpassVenues({ center, radiusMeters, tags }) {
-  const tagKey = tags
-    .map((t) => `${t.key}=${t.value}`)
+async function fetchOverpassVenues({ center, radiusMeters, tags, interests = [] }) {
+  const tagKey = [...tags.map((t) => `${t.key}=${t.value}`), ...interests]
     .sort()
     .join(',');
   const cacheKey = `${center.lat.toFixed(3)},${center.lng.toFixed(3)}:${radiusMeters}:${tagKey}`;
@@ -220,9 +239,14 @@ async function fetchOverpassVenues({ center, radiusMeters, tags }) {
     overpassCache.set(cacheKey, venues, OVERPASS_CACHE_TTL_MS);
     return venues;
   } catch (overpassErr) {
-    // Fall back to Nominatim bounded tag search when public Overpass is overloaded or down
+    // Fall back to Nominatim bounded tag/keyword search when public Overpass is overloaded or down
     try {
-      const fallbackVenues = await fetchNominatimFallbackVenues({ center, radiusMeters, tags });
+      const fallbackVenues = await fetchNominatimFallbackVenues({
+        center,
+        radiusMeters,
+        tags,
+        interests,
+      });
       overpassCache.set(cacheKey, fallbackVenues, OVERPASS_CACHE_TTL_MS);
       return fallbackVenues;
     } catch {
@@ -236,7 +260,8 @@ async function fetchOverpassVenues({ center, radiusMeters, tags }) {
 
 /**
  * Search Overpass around the center, expanding radius (1x, 1.5x, 2x up to 5000m) if fewer than
- * MIN_VENUES are found.
+ * MIN_VENUES are found. For niche destination activities (e.g. mystery rooms, go-karting, turfs),
+ * performs one wider 15 km pass if < 3 venues are found inside 5 km.
  */
 async function searchVenuesAroundCenter({ center, initialRadiusMeters, interests }) {
   const tags = collectTagsForInterests(interests);
@@ -256,10 +281,16 @@ async function searchVenuesAroundCenter({ center, initialRadiusMeters, interests
     triedRadii.add(radiusMeters);
     lastRadius = radiusMeters;
 
-    venues = await fetchOverpassVenues({ center, radiusMeters, tags });
+    venues = await fetchOverpassVenues({ center, radiusMeters, tags, interests });
     if (venues.length >= MIN_VENUES || radiusMeters >= MAX_RADIUS_METERS) {
       break;
     }
+  }
+
+  const hasNicheActivity = (interests || []).some((key) => NICHE_ACTIVITY_KEYS.has(key));
+  if (hasNicheActivity && venues.length < 3 && !env.isTest) {
+    lastRadius = 15000;
+    venues = await fetchOverpassVenues({ center, radiusMeters: 15000, tags, interests });
   }
 
   return {

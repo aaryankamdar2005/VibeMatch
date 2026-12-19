@@ -106,6 +106,22 @@ const CITY_PRESETS = {
       interests: ['food', 'board_games', 'movies'],
       budget: 'medium',
     },
+    {
+      name: 'Ishaan Demo',
+      email: 'demo5@example.com',
+      addressText: 'Andheri West, Mumbai',
+      coordinates: [72.8265, 19.1364],
+      interests: ['coffee', 'arcade', 'sports'],
+      budget: 'medium',
+    },
+    {
+      name: 'Tara Demo',
+      email: 'demo6@example.com',
+      addressText: 'Colaba, Mumbai',
+      coordinates: [72.8311, 18.9067],
+      interests: ['art', 'books', 'coffee'],
+      budget: 'high',
+    },
   ],
   delhi: [
     {
@@ -363,7 +379,11 @@ async function runSeed() {
       `Unknown SEED_CITY="${env.SEED_CITY}", defaulting to "bengaluru". Supported: ${Object.keys(CITY_PRESETS).join(', ')}`
     );
   }
-  const preset = CITY_PRESETS[cityKey];
+  const emailPrefix = (process.env.SEED_EMAIL_PREFIX || 'demo').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'demo';
+  const preset = CITY_PRESETS[cityKey].map((u, idx) => ({
+    ...u,
+    email: `${emailPrefix}${idx + 1}@example.com`,
+  }));
   const demoEmails = preset.map((u) => u.email);
 
   // Clean up prior demo users & sample events so the seed script is safe to re-run
@@ -403,8 +423,9 @@ async function runSeed() {
   );
 
   const [u1, u2, u3] = createdUsers;
+  const cityLabel = cityKey.charAt(0).toUpperCase() + cityKey.slice(1);
   const sampleEvent = await Event.create({
-    title: 'Weekend Coffee & Catchup',
+    title: `${cityLabel} Weekend Hangout`,
     organizer: u1._id,
     scheduledFor: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
     status: 'draft',
@@ -444,7 +465,9 @@ async function runSeed() {
   });
 
   console.log(`Seeded ${createdUsers.length} demo users (city=${cityKey}) and event "${sampleEvent.title}"`);
-  console.log('Demo login credentials: demo1@example.com / DemoPass123! (through demo4@example.com)');
+  console.log(
+    `Demo login credentials: ${demoEmails[0]} / DemoPass123! (through ${demoEmails[demoEmails.length - 1]})`
+  );
 
   await disconnectDB();
 }

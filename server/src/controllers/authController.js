@@ -5,6 +5,8 @@ const { env } = require('../config/env');
 const AppError = require('../utils/AppError');
 
 const SALT_ROUNDS = 10;
+// Precomputed cost-10 dummy hash used when a login email does not exist to reduce timing differences
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync('dummy-timing-guard-password', SALT_ROUNDS);
 
 function signToken(userId) {
   return jwt.sign({ sub: userId.toString() }, env.JWT_SECRET, {
@@ -51,8 +53,9 @@ async function login(req, res) {
   // passwordHash has select: false on the schema, so explicitly request it here
   const user = await User.findOne({ email }).select('+passwordHash');
 
-  // Always return the same generic error so attackers cannot enumerate registered emails
+  // Always run bcrypt.compare and return the same generic error to reduce email enumeration signals
   if (!user) {
+    await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
     throw new AppError(401, 'Invalid email or password');
   }
 

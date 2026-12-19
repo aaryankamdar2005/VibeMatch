@@ -70,13 +70,13 @@ async function getTravelTimeMatrix(origins, destinations) {
       throw new Error('Invalid OSRM table response');
     }
 
-    // Fill any isolated null route cells with straight-line estimates so downstream math never hits NaN
+    // Fill any null, non-finite, or negative duration cells with straight-line estimates
     const durations = data.durations.map((row, pIdx) => {
       if (!Array.isArray(row) || row.length !== destinations.length) {
         throw new Error('Mismatched OSRM row length');
       }
       return row.map((seconds, cIdx) =>
-        typeof seconds === 'number' && Number.isFinite(seconds)
+        typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0
           ? Math.round(seconds)
           : estimatePairSeconds(origins[pIdx], destinations[cIdx])
       );

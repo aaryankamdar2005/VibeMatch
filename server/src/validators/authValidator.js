@@ -30,7 +30,8 @@ const loginSchema = {
       .email('Please provide a valid email address'),
     password: z
       .string({ required_error: 'Password is required' })
-      .min(1, 'Password is required'),
+      .min(1, 'Password is required')
+      .max(128, 'Password must be at most 128 characters'),
   }),
 };
 

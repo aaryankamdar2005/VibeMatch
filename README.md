@@ -1,35 +1,35 @@
-# Vibe Match v2 (MERN)
+# Vibe Match (MERN)
 
-**Vibe Match** is a full-stack meetup planning dashboard built with the MERN stack. Create an event, invite friends or add guests without accounts, and click **Find place to meet** to discover real OpenStreetMap venues that are both **close to everyone** (ranked using real OSRM driving times, not just straight-line distance) and **aligned with the entire group's interests**—complete with plain-English explanations and an animated Leaflet search visualization.
+**Vibe Match** is a full-stack meetup planning app built with the MERN stack. Create an event, invite friends or add guests without accounts, pick an activity, and click **Find a place** to discover real OpenStreetMap venues that are both **fairly close to everyone** (ranked using real OSRM driving times, not just straight-line distance) and **aligned with the group's interests or chosen activity**—complete with plain-English explanations and an animated Leaflet search visualization.
 
 ---
 
 ## 1. Features & Functionality
 
-- **Authentication & Profiles:** Register/login with JWT (`7`-day expiry) and `bcryptjs`, set home neighborhood via debounced Nominatim autocomplete (`AddressInput`), pick up to 8 interests (`InterestPicker`), and set preferred budget.
-- **Mutual Friends & Privacy:** Add/remove friends by email (mutual updates on both accounts). Friends list exposes only `addressText`—coordinates stay hidden until a friend confirms participation on a shared event.
-- **Event & Participant Management:** Create events, invite friends, add guests (name + address + interests, no account required), override your own starting location/interests per event, and enforce a 8-participant cap and strict organizer/participant authorization.
-- **Travel-Time Aware Search Pipeline:** Computes the outlier-resistant geometric median (Weiszfeld's algorithm), queries OpenStreetMap venues via Overpass with adaptive radius expansion, fetches real driving times via OSRM's `table` API (with a clearly flagged straight-line fallback), and scores venues by interest coverage (`40%`), convenience (`30%`), and travel-time fairness (`30%`).
-- **Animated Map Playback:** Plays back real results over ~5.4 seconds (dropping participant markers, expanding search radius, sweeping dashed lines across candidates, dimming weaker options, and highlighting the winner) with a **Skip** button and `prefers-reduced-motion` support.
+- **Authentication, Profiles & Avatars:** Register/login with JWT (`7`-day expiry, `HS256`-enforced verification) and `bcryptjs`, choose from **10 local Snapchat-style avatars** (powered by DiceBear `avataaars`, synced across events and map pins), set home neighborhood via debounced Nominatim autocomplete, pick up to 8 interests, and set preferred budget.
+- **Mutual Friends & Privacy:** Add/remove friends by email (mutual updates on both accounts). Friends list exposes only `addressText`—exact coordinates stay hidden until a friend confirms participation on a shared event.
+- **Event Management & Collaborative Planning:** Indexed **Events** dashboard with `All / Upcoming / Past` filtering, collapsible navigation and event sidebars, friend/guest management (up to 8 participants), a custom dark **Activity** dropdown (e.g. *Mystery rooms*, *Turf / cricket*, *Go-karting*, *Arcade & bowling*, *Coffee & board games*, or profile interests), and strict organizer-only controls for renaming/deleting events and removing others.
+- **Travel-Time Aware Search Pipeline:** Computes the outlier-resistant geometric median (Weiszfeld's algorithm), enforces a `60 km` spread guard, queries OpenStreetMap venues via Overpass with adaptive radius expansion (plus bounded Nominatim fallback on Overpass errors), fetches real driving times via OSRM's `table` API (with a clearly flagged straight-line estimate fallback for failures or invalid/negative durations), and scores venues by interest coverage (`40%`), convenience (`30%`), and travel-time fairness (`30%`).
+- **Animated Map Playback:** Plays back real results over ~5.4 seconds (dropping avatar markers, expanding search radius, sweeping dashed lines across candidates, dimming weaker options, and highlighting the winner) with a **Skip** button, `ResizeObserver` sidebar-resize handling, stale-result clearing on repeat searches, and `prefers-reduced-motion` support.
 
 ---
 
 ## 2. Technologies Used
 
-- **Frontend:** React 19 (Vite), React Router, Leaflet + `react-leaflet`, plain CSS, Vitest + React Testing Library
+- **Frontend:** React 19 (Vite), React Router, Leaflet + `react-leaflet`, DiceBear (`@dicebear/core`, `@dicebear/collection` `avataaars`), Lucide icons, Hanken Grotesk Variable (Fontsource), Vitest + React Testing Library
 - **Backend:** Node.js, Express, Mongoose, Zod, `bcryptjs`, `jsonwebtoken`, `helmet`, `cors`, `express-rate-limit`, `morgan`
 - **Database:** MongoDB Atlas (M0 free tier) / `mongodb-memory-server` for automated tests
-- **External Free APIs:** OpenStreetMap Nominatim (geocoding), Overpass API (venues), OSRM public table service (driving durations)
+- **External Free APIs:** OpenStreetMap Nominatim (geocoding & fallback POI search), Overpass API (venues), OSRM public table service (driving durations)
 - **Testing:** Jest, Supertest, `mongodb-memory-server`, Vitest
 
 ---
 
 ## 3. Design
 
-- **Concept (cinematic route map):** A night-first dark canvas (`#0B0E13` background, `#10151D` raised surfaces, `#FF5A1F` signal-orange accent) where routes from up to 8 participants (`--p-1`..`--p-8`) converge onto a glowing meeting point.
-- **Design tokens & typography:** Centralized in `client/src/styles/tokens.css` with self-hosted **Hanken Grotesk Variable** (`@fontsource-variable/hanken-grotesk`), tabular numerals on scores and travel minutes, `6px`/`8px`/`10px`/`999px` radii, hairline borders, and `--glass` / `--shadow-float` reserved for floating layers (landing results card, modals, dropdowns, workspace results drawer).
-- **Dark map technique & markers:** OpenStreetMap tiles are darkened via a non-intrusive CSS `.leaflet-tile-pane` filter (`invert(100%) hue-rotate(180deg) brightness(0.62) contrast(1.15) saturate(0.35)`) while keeping Leaflet `divIcon` participant rings, candidate dots, top-5 badges, winner glow markers, and `.vm-map-vignette` crisp and uninverted, with full OpenStreetMap attribution preserved in the Leaflet attribution control.
-- **Accessibility & responsiveness:** Dark-mode contrast >= 4.5:1 for text and >= 3:1 (`--border-input`) for interactive borders, visible `--focus` ring with 2px offset, accessible `aria-label` names on map markers paired with the participant list, `prefers-reduced-motion` support across hero/search/shimmer animations, and responsive layouts down to `360px` with a bottom mobile tab bar and event results sheet.
+- **Concept (cinematic route map):** A dark canvas (`#0B0E13` background, `#10151D` raised surfaces, `#FF5A1F` accent) with rounded glassmorphic panels, distinct participant identity rings (`--p-1`..`--p-8`), and a single indexed **Events** container on the dashboard.
+- **Landing Hero:** Balanced 2-column layout (value proposition + sample `Friday hangout` preview frame) layered over a live zoomed-in Mumbai OpenStreetMap backdrop with animated participant routes.
+- **Design tokens & typography:** Centralized in `client/src/styles/tokens.css` with self-hosted **Hanken Grotesk Variable**, tabular numerals on scores/times, hairline borders, and custom dark dropdown/menu components (no native OS blue hover highlights).
+- **Dark map technique:** OpenStreetMap tiles are darkened via CSS `.leaflet-tile-pane` filters while keeping Leaflet `divIcon` avatar markers, candidate dots, top-5 badges, and winner glow markers crisp and uninverted, with full OpenStreetMap attribution preserved.
 
 ---
 
@@ -40,7 +40,7 @@
 
 ---
 
-## 4. Setup & Installation
+## 5. Setup & Installation
 
 1. **Clone the repository**
    ```bash
@@ -74,7 +74,7 @@
 
 ---
 
-## 5. How to Run
+## 6. How to Run
 
 ### Start the backend API
 ```bash
@@ -93,46 +93,64 @@ npm run dev
 cd server
 npm run seed
 ```
-Creates 4 mutually connected demo users (`demo1@example.com` through `demo4@example.com`, password `DemoPass123!`) and one sample event (`Weekend Coffee & Catchup`). Refuses to run when `NODE_ENV=production`.
+Creates demo users (`demo1@example.com` onward, password `DemoPass123!`) with random unique avatars and a sample event (`<City> Weekend Hangout`). Refuses to run when `NODE_ENV=production`.
 
 ### Run automated tests
 ```bash
-# Backend unit + integration tests (8 suites, 26 tests)
+# Backend unit + integration tests (9 suites, 31 tests)
 cd server
 npm test
 
-# Frontend unit tests (2 files, 2 tests)
+# Frontend unit tests (3 files, 4 tests), build, and lint
 cd client
 npm test
+npm run build
+npm run lint
 ```
 
 ---
 
 ## 7. Screenshots & Demo
 
-> **[PLACEHOLDER — ADD LIVE APP SCREENSHOTS & DEMO VIDEO LINK AFTER RUNNING LOCALLY]**
-> - Landing page (desktop + mobile)
-> - Dashboard (with events and empty state)
-> - Event page with search animation mid-run
-> - Event page with ranked results
+> **[ADD LIVE APP SCREENSHOTS & DEMO VIDEO LINK BEFORE FINAL SUBMISSION]**
+> - Landing page (with live animated Mumbai map backdrop)
+> - Dashboard (indexed Events container)
+> - Event workspace (avatars, dark Activity dropdown, collapsible sidebars, ranked results)
+> - Profile (avatar picker, address autocomplete, interests)
 > - Short demo video link: `<URL>`
 
 ---
 
-## 7. AI Development Experience (Code0)
+## 8. AI Development Experience (Code0)
 
-> **[PLACEHOLDER — TO BE FILLED IN BY THE DEVELOPER ONLY]**
-> Summarise 3–5 real Code0 activities from [docs/code0-log.md](docs/code0-log.md), describing the task, how Code0 helped, what you verified independently, and the final outcome.
+I used the **Code0 VS Code Extension (`frigga.code0`)** across **4 real review, debugging, and audit tasks**, then independently verified findings, implemented concrete fixes, and re-ran automated tests (full notes & screenshots in [docs/code0-log.md](docs/code0-log.md)):
+
+1. **Authentication & Security Review** (`authController.js`, `authRoutes.js`, `auth.js`, `User.js`)
+   - *How it helped:* Confirmed `passwordHash` protections and flagged missing `HS256` algorithm enforcement, malformed `sub` `CastError` handling, missing login max password length, and possible missing-email timing difference.
+   - *Verified & outcome:* Added `algorithms: ['HS256']` and `ObjectId.isValid()` check in `auth.js`, `.max(128)` on `loginSchema`, and dummy `bcrypt.compare()` on unknown emails; documented revocation/`localStorage`/72-byte trade-offs in `docs/known-limitations.md`.
+   - *Evidence:* `docs/screenshots/code0/A-auth-security-review-1.png`, `A-auth-security-review-2.png`
+2. **Venue Search Pipeline & Edge-Case Audit** (`searchService.js`, `centerService.js`, `overpassService.js`, `routingService.js`, `scoringService.js`)
+   - *How it helped:* Traced the full Weiszfeld → Overpass/Nominatim → OSRM → weighted scoring pipeline and spotted that finite *negative* OSRM durations bypassed the `NaN` fallback, plus documented empty-Overpass and local-cosine approximation caveats.
+   - *Verified & outcome:* Updated `routingService.js` to require `seconds >= 0` (falling back to estimates otherwise) and recorded remaining caveats in `docs/known-limitations.md`.
+   - *Evidence:* `docs/screenshots/code0/B-search-pipeline-review-1.png`..`3.png`
+3. **Frontend Map, Resize & Animation Review** (`EventPage.jsx`, `MapView.jsx`, `useSearchAnimation.js`)
+   - *How it helped:* Caught stale results/routes remaining visible during repeat searches, an async unmount race where a pending search could call `play()` after unmount, needless `ResizeObserver` teardown (`[map, points.length]`), and unmemoized Leaflet icons.
+   - *Verified & outcome:* Added `mountedRef` guard and hid stale results while searching in `EventPage.jsx`; narrowed the resize observer dependency to `[map]` and memoized participant/center icons in `MapView.jsx`.
+   - *Evidence:* `docs/screenshots/code0/C-map-animation-review-1.png`, `C-map-animation-review-2.png`
+4. **Authorization & Validation Audit** (`eventController.js`, `eventValidator.js`, `userController.js`)
+   - *How it helped:* Verified no authorization bypass or Zod-validation gap existed after allowing any event participant to change the activity plan or trigger venue search and syncing avatars across events. Noted that `invited` members can search before confirming.
+   - *Verified & outcome:* Re-ran Jest integration tests (`events.test.js`, `search.test.js`, `auth.test.js`, `friends.test.js`) confirming `403` enforcement for non-organizers on title/delete and non-participants on all event endpoints.
+   - *Evidence:* `docs/screenshots/code0/D-authz-audit.png`
 
 ---
 
-## 8. AI Tool Disclosure
+## 9. AI Tool Disclosure
 
-- **Antigravity (AI coding assistant):** Used for phased project scaffolding, boilerplate generation, and test suite setup under strict phase-by-phase checkpoints.
-- **Code0 VS Code Extension (`frigga.code0`):** Used at developer checkpoints for code understanding, security/authorization review, refactoring, and test review (documented in [docs/code0-log.md](docs/code0-log.md)).
+- **Antigravity (AI coding assistant):** Used for phased project scaffolding, iterative UI/feature implementation, and test setup under step-by-step developer review.
+- **Code0 VS Code Extension (`frigga.code0`):** Used for architecture tracing, security/authorization audits, React/Leaflet debugging reviews, and edge-case analysis (documented in [docs/code0-log.md](docs/code0-log.md)).
 
 ---
 
-## 9. Known Limitations
+## 10. Known Limitations
 
 See [docs/known-limitations.md](docs/known-limitations.md) for the full list of API, data-quality, security, and scope limitations.

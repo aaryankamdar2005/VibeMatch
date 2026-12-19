@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Calendar,
@@ -55,6 +55,14 @@ export default function EventPage() {
   const [editingTitle, setEditingTitle] = useState(false);
   const [draftTitle, setDraftTitle] = useState('');
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const {
     state: animState,
@@ -156,10 +164,12 @@ export default function EventPage() {
   async function handleFindPlace() {
     setActionError(null);
     setSearching(true);
+    setShowResults(false);
     setSelectedVenueRef(null);
     resetAnimation();
     try {
       const data = await searchEventVenues(event._id);
+      if (!mountedRef.current) return;
       setEvent(data.event);
       setShowResults(true);
       setMobileSheetExpanded(false);
@@ -176,9 +186,12 @@ export default function EventPage() {
         winnerRef: data.results?.winnerRef,
       });
     } catch (err) {
+      if (!mountedRef.current) return;
       setActionError(err);
     } finally {
-      setSearching(false);
+      if (mountedRef.current) {
+        setSearching(false);
+      }
     }
   }
 
@@ -196,6 +209,7 @@ export default function EventPage() {
   }
 
   const resultsReady =
+    !searching &&
     Boolean(event.results?.computedAt) &&
     (animState.stage === 'idle' || animState.stage === 'done');
 
@@ -383,7 +397,7 @@ export default function EventPage() {
 
           <MapView
             participants={event.participants}
-            results={event.results}
+            results={searching ? null : event.results}
             selectedVenueRef={selectedVenueRef}
             onSelectVenue={setSelectedVenueRef}
             animationState={animState}

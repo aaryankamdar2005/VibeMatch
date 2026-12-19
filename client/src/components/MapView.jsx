@@ -96,7 +96,7 @@ function MapViewportController({ points, focusedVenue }) {
       clearTimeout(timer);
       if (observer) observer.disconnect();
     };
-  }, [map, points.length]);
+  }, [map]);
 
   useEffect(() => {
     if (focusedVenue) {
@@ -140,6 +140,17 @@ export default function MapView({
         })
         .filter(Boolean),
     [participants]
+  );
+
+  const centerIcon = useMemo(() => createCenterIcon(), []);
+
+  const participantIcons = useMemo(
+    () =>
+      locatedParticipants.reduce((acc, p) => {
+        acc[p.id] = createParticipantIcon(p.name, p.color, p.avatar);
+        return acc;
+      }, {}),
+    [locatedParticipants]
   );
 
   const candidates = useMemo(() => results?.candidates || [], [results]);
@@ -216,7 +227,7 @@ export default function MapView({
             />
             <Marker
               position={[results.center.lat, results.center.lng]}
-              icon={createCenterIcon()}
+              icon={centerIcon}
               interactive={false}
             />
           </>
@@ -226,7 +237,7 @@ export default function MapView({
           <Marker
             key={p.id}
             position={[p.lat, p.lng]}
-            icon={createParticipantIcon(p.name, p.color, p.avatar)}
+            icon={participantIcons[p.id]}
             title={p.name}
             alt={p.name}
           >

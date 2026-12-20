@@ -15,7 +15,27 @@ const { enqueueRateLimited } = require('./geocodeService');
 
 const overpassCache = new TtlCache({ maxEntries: 200 });
 const OVERPASS_TIMEOUT_MS = 12000;
+const OVERPASS_MIRROR_URL = 'https://overpass.kumi.systems/api/interpreter';
 const NOMINATIM_POI_URL = 'https://nominatim.openstreetmap.org/search';
+const PHOTON_POI_URL = 'https://photon.komoot.io/api/';
+
+const INTEREST_PHOTON_QUERIES = {
+  coffee: 'cafe',
+  food: 'restaurant',
+  street_food: 'fast food',
+  dessert: 'bakery',
+  nightlife: 'bar',
+  nature: 'park',
+  art: 'museum',
+  books: 'bookstore',
+  movies: 'cinema',
+  board_games: 'board game cafe',
+  sports: 'bowling',
+  arcade: 'arcade',
+  mystery_rooms: 'escape room',
+  turf: 'turf',
+  go_karting: 'karting',
+};
 
 /**
  * Convert an array of user interest keys into a deduplicated list of { key, value } OSM tags.
@@ -196,6 +216,126 @@ async function fetchNominatimFallbackVenues({ center, radiusMeters, tags, intere
   return venues;
 }
 
+async function fetchPhotonFallbackVenues({ center, radiusMeters, tags, interests = [] }) {
+  const dLat = radiusMeters / 111320;
+  const dLng = radiusMeters / (111320 * Math.max(0.1, Math.cos((center.lat * Math.PI) / 180)));
+  // Photon bbox order: minLon,minLat,maxLon,maxLat
+  const bbox = [
+    (center.lng - dLng).toFixed(4),
+    (center.lat - dLat).toFixed(4),
+    (center.lng + dLng).toFixed(4),
+    (center.lat + dLat).toFixed(4),
+  ].join(',');
+
+  const queries = [];
+  for (const interest of interests) {
+    const q = INTEREST_PHOTON_QUERIES[interest];
+    const tagPairs = INTEREST_OSM_TAGS[interest] || [];
+    if (q && tagPairs[0]) {
+      queries.push({ q, category: `${tagPairs[0].key}=${tagPairs[0].value}` });
+    }
+  }
+  if (queries.length === 0) {
+    for (const pair of tags.slice(0, 4)) {
+      queries.push({ q: pair.value.replace(/_/g, ' '), category: `${pair.key}=${pair.value}` });
+    }
+  }
+
+  const seenRefs = new Set();
+  const venues = [];
+
+  for (const entry of queries.slice(0, 6)) {
+    const url = new URL(PHOTON_POI_URL);
+    url.searchParams.set('q', entry.q);
+    url.searchParams.set('lat', String(center.lat));
+    url.searchParams.set('lon', String(center.lng));
+    url.searchParams.set('bbox', bbox);
+    url.searchParams.set('limit', '20');
+    url.searchParams.set('lang', 'en');
+
+    const res = await fetch(url.toString(), {
+      headers: {
+        'User-Agent': env.NOMINATIM_USER_AGENT,
+        Accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) {
+      throw new Error(`Photon POI HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    if (!data || !Array.isArray(data.features)) continue;
+
+    for (const feature of data.features) {
+      const props = feature?.properties || {};
+      const coords = feature?.geometry?.coordinates;
+      const name = props.name ? String(props.name).trim() : '';
+      if (!name || !Array.isArray(coords) || coords.length < 2) continue;
+      const lng = Number(coords[0]);
+      const lat = Number(coords[1]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+
+      const osmType =
+        props.osm_type === 'N'
+          ? 'node'
+          : props.osm_type === 'W'
+            ? 'way'
+            : props.osm_type === 'R'
+              ? 'relation'
+              : 'node';
+      const osmId = props.osm_id || `${lat.toFixed(4)}_${lng.toFixed(4)}`;
+      const ref = `${osmType}/${osmId}`;
+      if (seenRefs.has(ref)) continue;
+      seenRefs.add(ref);
+
+      const category =
+        props.osm_key && props.osm_value
+          ? `${props.osm_key}=${props.osm_value}`
+          : entry.category;
+      const syntheticTags = props.street ? { 'addr:street': props.street } : {};
+
+      venues.push({
+        ref,
+        name,
+        lat,
+        lng,
+        categories: [category, entry.category].filter((v, i, arr) => v && arr.indexOf(v) === i),
+        tags: syntheticTags,
+        confidence: computeConfidence(syntheticTags),
+        osmUrl: props.osm_id
+          ? `https://www.openstreetmap.org/${osmType}/${props.osm_id}`
+          : `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`,
+      });
+    }
+  }
+
+  return venues;
+}
+
+async function queryOverpassEndpoint(endpointUrl, query) {
+  const response = await fetch(endpointUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Accept: 'application/json',
+      'User-Agent': env.NOMINATIM_USER_AGENT,
+    },
+    body: `data=${encodeURIComponent(query)}`,
+    signal: AbortSignal.timeout(OVERPASS_TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    throw new AppError(502, `Venue service returned status ${response.status}`);
+  }
+
+  const data = await response.json().catch(() => null);
+  if (!data || !Array.isArray(data.elements)) {
+    throw new AppError(502, 'Venue service returned an unexpected response.');
+  }
+
+  return parseOverpassElements(data.elements);
+}
+
 async function fetchOverpassVenues({ center, radiusMeters, tags, interests = [] }) {
   const tagKey = [...tags.map((t) => `${t.key}=${t.value}`), ...interests]
     .sort()
@@ -214,48 +354,61 @@ async function fetchOverpassVenues({ center, radiusMeters, tags, interests = [] 
     tags,
   });
 
-  try {
-    const response = await fetch(env.OVERPASS_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Accept: 'application/json',
-        'User-Agent': env.NOMINATIM_USER_AGENT,
-      },
-      body: `data=${encodeURIComponent(query)}`,
-      signal: AbortSignal.timeout(OVERPASS_TIMEOUT_MS),
-    });
+  const endpoints = [env.OVERPASS_URL];
+  if (!env.isTest && env.OVERPASS_URL !== OVERPASS_MIRROR_URL) {
+    endpoints.push(OVERPASS_MIRROR_URL);
+  }
 
-    if (!response.ok) {
-      throw new AppError(502, `Venue service returned status ${response.status}`);
-    }
-
-    const data = await response.json().catch(() => null);
-    if (!data || !Array.isArray(data.elements)) {
-      throw new AppError(502, 'Venue service returned an unexpected response.');
-    }
-
-    const venues = parseOverpassElements(data.elements);
-    overpassCache.set(cacheKey, venues, OVERPASS_CACHE_TTL_MS);
-    return venues;
-  } catch (overpassErr) {
-    // Fall back to Nominatim bounded tag/keyword search when public Overpass is overloaded or down
+  let overpassErr = null;
+  for (const endpoint of endpoints) {
     try {
-      const fallbackVenues = await fetchNominatimFallbackVenues({
+      const venues = await queryOverpassEndpoint(endpoint, query);
+      overpassCache.set(cacheKey, venues, OVERPASS_CACHE_TTL_MS);
+      return venues;
+    } catch (err) {
+      overpassErr = err;
+      if (!env.isTest) {
+        console.warn(`[overpass] ${endpoint} failed (${err.message})`);
+      }
+    }
+  }
+
+  // Fall back to Nominatim bounded tag/keyword search when public Overpass mirrors fail
+  try {
+    const fallbackVenues = await fetchNominatimFallbackVenues({
+      center,
+      radiusMeters,
+      tags,
+      interests,
+    });
+    overpassCache.set(cacheKey, fallbackVenues, OVERPASS_CACHE_TTL_MS);
+    return fallbackVenues;
+  } catch (nominatimErr) {
+    if (!env.isTest) {
+      console.warn(`[overpass] Nominatim fallback failed (${nominatimErr.message}); trying Photon`);
+    }
+  }
+
+  // Final cloud-friendly fallback: Komoot Photon API (OSM data, zero API key)
+  if (!env.isTest) {
+    try {
+      const photonVenues = await fetchPhotonFallbackVenues({
         center,
         radiusMeters,
         tags,
         interests,
       });
-      overpassCache.set(cacheKey, fallbackVenues, OVERPASS_CACHE_TTL_MS);
-      return fallbackVenues;
-    } catch {
-      if (overpassErr instanceof AppError) {
-        throw overpassErr;
-      }
-      throw new AppError(502, 'Venue service is busy or timed out. Please try again.');
+      overpassCache.set(cacheKey, photonVenues, OVERPASS_CACHE_TTL_MS);
+      return photonVenues;
+    } catch (photonErr) {
+      console.warn(`[overpass] Photon fallback failed (${photonErr.message})`);
     }
   }
+
+  if (overpassErr instanceof AppError) {
+    throw overpassErr;
+  }
+  throw new AppError(502, 'Venue service is busy or timed out. Please try again.');
 }
 
 /**

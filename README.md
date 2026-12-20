@@ -124,20 +124,6 @@ npm run seed
 ```
 Creates demo users (`demo1@example.com` onward, password `DemoPass123!`) with random unique avatars and a sample event (`<City> Weekend Hangout`). Refuses to run when `NODE_ENV=production`.
 
-### Deploy for Free (Render + Vercel, no Docker needed)
-
-1. **Backend (`server/`) on [Render](https://render.com):**
-   - Create a new **Web Service** connected to your GitHub repo.
-   - Set **Root Directory** to `server`, **Build Command** to `npm install`, **Start Command** to `npm start`.
-   - Add environment variables: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, `CLIENT_ORIGIN` (your Vercel URL), `NOMINATIM_USER_AGENT`, `OVERPASS_URL`, `OSRM_BASE_URL`.
-2. **Frontend (`client/`) on [Vercel](https://vercel.com):**
-   - Import your GitHub repo and set **Root Directory** to `client`.
-   - Framework preset: **Vite** (`npm run build`, output `dist`).
-   - Add environment variable: `VITE_API_BASE_URL=https://<your-render-service>.onrender.com/api`.
-3. Update `CLIENT_ORIGIN` on Render to your final Vercel URL so CORS allows requests cleanly.
-
-*(An optional [Dockerfile](Dockerfile) is also included for any container host such as Railway, Fly.io, or Cloud Run.)*
-
 ### Run automated tests
 ```bash
 # Backend unit + integration tests (9 suites, 31 tests)

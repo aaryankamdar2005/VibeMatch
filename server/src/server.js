@@ -7,7 +7,7 @@ async function startServer() {
   const conn = await connectDB(env.MONGO_URI);
   console.log(`MongoDB connected: ${conn.connection.host}`);
 
-  const server = app.listen(env.PORT, () => {
+  const server = app.listen(env.PORT, '0.0.0.0', () => {
     console.log(`Server listening on port ${env.PORT} (${env.NODE_ENV})`);
   });
 

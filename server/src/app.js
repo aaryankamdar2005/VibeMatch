@@ -1,3 +1,5 @@
+const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -14,11 +16,24 @@ const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
-// Trust the first proxy hop (needed for accurate client IP rate limiting behind Render/Vercel)
+// Trust the first proxy hop (needed for accurate client IP rate limiting behind HF Spaces/Render/Vercel)
 app.set('trust proxy', 1);
 
-// Security headers and CORS restricted to the configured frontend origin
-app.use(helmet());
+// Security headers (allowing OSM tiles, DiceBear SVG data URIs, and Leaflet inline styles)
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        fontSrc: ["'self'", 'data:'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.tile.openstreetmap.org', 'https://tile.openstreetmap.org'],
+        connectSrc: ["'self'"],
+      },
+    },
+  })
+);
 app.use(
   cors({
     origin: env.CLIENT_ORIGIN,
@@ -58,6 +73,15 @@ app.use('/api/users', userRoutes);
 app.use('/api/friends', friendRoutes);
 app.use('/api/geocode', geocodeRoutes);
 app.use('/api/events', eventRoutes);
+
+// Serve built React client in single-container deployments (e.g., Hugging Face Spaces Docker)
+const clientDist = path.resolve(__dirname, '../../client/dist');
+if (!env.isTest && fs.existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
+}
 
 // 404 and central error handling must be registered after all routes
 app.use(notFound);

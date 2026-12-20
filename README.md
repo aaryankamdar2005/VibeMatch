@@ -1,3 +1,13 @@
+---
+title: Vibe Match
+emoji: 📍
+colorFrom: gray
+colorTo: red
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Vibe Match (MERN)
 
 **Vibe Match** is a full-stack meetup planning app built with the MERN stack. Create an event, invite friends or add guests without accounts, pick an activity, and click **Find a place** to discover real OpenStreetMap venues that are both **fairly close to everyone** (ranked using real OSRM driving times, not just straight-line distance) and **aligned with the group's interests or chosen activity**—complete with plain-English explanations and an animated Leaflet search visualization.
@@ -35,8 +45,37 @@
 
 ## 4. Architecture
 
-- **Flow:** React client (`client/`) → Express REST API (`server/src/app.js`) → MongoDB Atlas + external OSM/OSRM proxies (`geocodeService`, `overpassService`, `routingService`).
-- See [docs/architecture.md](docs/architecture.md) for the full Mermaid diagram and 9-step search pipeline breakdown.
+- **Single-container / decoupled MERN flow:** React + Vite client (`client/`) calls the Express REST API (`server/src/app.js`), which persists users, friendships, and events in **MongoDB Atlas** and proxies three free, key-free OpenStreetMap services (`geocodeService`, `overpassService`, `routingService`). In production Docker deployments (e.g., Hugging Face Spaces), Express serves the built `client/dist` bundle and `/api/*` from the same origin on port `7860`.
+
+```mermaid
+flowchart LR
+  Client["React + Vite Client (Leaflet Map + DiceBear Avatars)"] -->|JSON + JWT| API["Express API (/api)"]
+  API -->|Mongoose| DB[("MongoDB Atlas")]
+  API -->|"GET /api/geocode (1 req/s queue + cache)"| Nominatim["Nominatim (OSM)"]
+  API -->|"POST Overpass QL (10m cache)"| Overpass["Overpass API (OSM)"]
+  API -->|"GET /table/v1/driving (10s timeout)"| OSRM["OSRM Public Server"]
+```
+
+### Search Pipeline (`POST /api/events/:id/search`)
+
+```mermaid
+flowchart TD
+  A["Confirmed located participants (>= 2)"] --> B["Geometric Median (Weiszfeld, 20 iters)"]
+  B --> C{"Spread <= 60 km?"}
+  C -- No --> D["422: Group too spread out"]
+  C -- Yes --> E["Adaptive radius: 1.5–5 km (15 km niche)"]
+  E --> F["Overpass API venue query (Nominatim fallback on error)"]
+  F --> G["Shortlist 25 closest venues"]
+  G --> H["OSRM driving time matrix (estimated fallback if unavailable/negative)"]
+  H --> I["Score: 40% interest · 30% convenience · 30% fairness"]
+  I --> J["Save results & animate on Leaflet map"]
+```
+
+- **Security & privacy boundaries:**
+  - `bcryptjs` password hashing + `7`-day JWT (`HS256`-enforced verification, `ObjectId` validation on `sub`, `select: false` and `toJSON` strip `passwordHash`).
+  - Zod request validation on every route; event title/schedule/delete remain organizer-only while participants can update the activity plan or run searches.
+  - Friend lists expose only `addressText` (never coordinates); invited participants' coordinates remain hidden until they confirm.
+- See [docs/architecture.md](docs/architecture.md) for additional notes.
 
 ---
 
@@ -94,6 +133,22 @@ cd server
 npm run seed
 ```
 Creates demo users (`demo1@example.com` onward, password `DemoPass123!`) with random unique avatars and a sample event (`<City> Weekend Hangout`). Refuses to run when `NODE_ENV=production`.
+
+### Deploy on Hugging Face Spaces (Docker)
+This repository ships with a multi-stage [Dockerfile](Dockerfile) and [.dockerignore](.dockerignore) ready for a **Docker Space** on port `7860` (serving both `/api/*` and the built React client from one origin).
+
+1. Create a new **Space** on Hugging Face and select **Docker** as the SDK.
+2. Push this repository to the Space remote (or connect/mirror it).
+3. In **Space Settings → Variables and secrets**, add:
+   - **Secrets:**
+     - `MONGO_URI` — your MongoDB Atlas connection string
+     - `JWT_SECRET` — random secret (`16+` characters)
+   - **Variables (optional overrides):**
+     - `CLIENT_ORIGIN` — your Space URL (e.g. `https://<user>-<space>.hf.space`)
+     - `NOMINATIM_USER_AGENT` — descriptive app identifier (e.g. `VibeMatchApp/1.0 (you@example.com)`)
+     - `OVERPASS_URL` — defaults to `https://overpass-api.de/api/interpreter`
+     - `OSRM_BASE_URL` — defaults to `https://router.project-osrm.org`
+4. The Space builds `client/dist` with `VITE_API_BASE_URL=/api`, starts Express on `0.0.0.0:7860`, and exposes `/api/health` for health checks.
 
 ### Run automated tests
 ```bash

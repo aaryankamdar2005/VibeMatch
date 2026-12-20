@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Button, Input, RoutesMark } from '../components/ui';
 import ErrorBanner from '../components/ErrorBanner';
 import HeroRoutes from '../components/HeroRoutes';
+
+const DEMO_EMAIL = 'mumbai1@example.com';
+const DEMO_PASSWORD = 'DemoPass123!';
 
 export default function Login() {
   const { user, login, sessionNotice, clearSessionNotice } = useAuth();
@@ -39,6 +42,23 @@ export default function Login() {
     setSubmitting(true);
     try {
       await login({ email: email.trim(), password });
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      setError(err);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleDemoLogin() {
+    setError(null);
+    clearSessionNotice();
+    setFieldErrors({});
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    setSubmitting(true);
+    try {
+      await login({ email: DEMO_EMAIL, password: DEMO_PASSWORD });
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(err);
@@ -112,6 +132,27 @@ export default function Login() {
               Log in
             </Button>
           </form>
+
+          <div className="vm-demo-box" aria-label="Demo account login">
+            <div className="vm-demo-box-head">
+              <span className="vm-demo-title">Explore with demo data</span>
+              <span className="vm-demo-city">Mumbai</span>
+            </div>
+            <p className="vm-demo-creds vm-tabular">
+              <code>{DEMO_EMAIL}</code> · <code>{DEMO_PASSWORD}</code>
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              className="vm-btn-full"
+              icon={<Sparkles size={15} />}
+              disabled={submitting}
+              onClick={handleDemoLogin}
+            >
+              Sign in as Riyan Demo
+            </Button>
+          </div>
 
           <p className="vm-auth-switch">
             New here? <Link to="/register">Create an account</Link>

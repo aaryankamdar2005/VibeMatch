@@ -204,10 +204,12 @@ export default function AddressInput({
                 <button
                   type="button"
                   className={`vm-suggestion-btn ${idx === activeIndex ? 'is-active' : ''}`}
+                  title={item.displayName}
+                  onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => handlePick(item)}
                 >
                   <MapPin size={14} aria-hidden="true" />
-                  <span>{item.displayName}</span>
+                  <span className="vm-suggestion-text">{item.displayName}</span>
                 </button>
               </li>
             ))

@@ -85,7 +85,7 @@ const CITY_PRESETS = {
   ],
   mumbai: [
     {
-      name: 'Aarav Demo',
+      name: 'Riyan Demo',
       email: 'demo1@example.com',
       addressText: 'Bandra West, Mumbai',
       coordinates: [72.8305, 19.0596],
